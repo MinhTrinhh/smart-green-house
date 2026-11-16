@@ -1,0 +1,77 @@
+% !TeX root = ../report.tex
+\chapter{SYSTEM IMPLEMENTATION}
+
+\guidance{Present the implementation of each component analyzed in Chapter 2
+and \textbf{the results achieved for each part} (circuit photos, dashboard
+screenshots, logs, key code excerpts). Include only short, important code
+excerpts; the full source code belongs on GitHub. Each section should state the
+related technology element codes.}
+
+\section{Hardware and Wiring Diagrams}
+\guidance{Wiring diagram of each node (GPIO pins, power supply, RS485 converter)
+and photos of the actual hardware.}
+\placeholder{[Content]}
+\begin{figure}[htbp]
+  \centering
+  \fbox{\parbox[c][4cm][c]{0.85\textwidth}{\centering Insert figure here}}
+  \caption{Wiring diagram and photo of node [node name]}
+\end{figure}
+
+\section{Device Firmware}
+\guidance{Present each node in its own subsection: development environment,
+flowchart or state machine, main tasks, and how it connects to CoreIOT or the
+Gateway. If Tasmota is used (T01), present the template, rule configuration and
+the data received.}
+\subsection{Node [node name] ([technology code])}
+\placeholder{[Content]}
+
+\subsection{On-device Web Server (T07)}
+\guidance{Describe the self-implemented local display and control interface and
+include screenshots.}
+\placeholder{[Content]}
+
+\section{Device-to-Device Communication}
+\guidance{Implementation of BLE (T03) and ESP-NOW (T06): pairing, packet
+structure, acknowledgement/retransmission mechanism. Provide send/receive logs
+as evidence.}
+\placeholder{[Content]}
+
+\section{IoT Gateway}
+\guidance{Languages and libraries used; data aggregation flow and upload to
+CoreIOT; receiving commands from CoreIOT and distributing them to devices (T08);
+AI on the Gateway (T09); local monitoring and control interface (T10);
+synchronization with the Gateway on CoreIOT (T15).}
+\placeholder{[Content]}
+
+\section{Artificial Intelligence}
+\guidance{Present the full pipeline: data collection and labeling, preprocessing,
+training, evaluation, export and deployment. Corresponds to T04, T05, T09, N04.}
+\subsection{Data Collection and Preparation}
+\placeholder{[Content]}
+
+\subsection{Model Training and Evaluation}
+\placeholder{[Content]}
+
+\subsection{Model Deployment}
+\placeholder{[Content]}
+
+\section{CoreIOT Platform}
+\guidance{Each subsection must include screenshots of the configuration and of
+the system actually working.}
+\subsection{Device Profile, Template and Dashboard (T11)}
+\placeholder{[Content]}
+
+\subsection{RuleChain (T12) and Notification Alerts (T13)}
+\guidance{Include a screenshot of the RuleChain, and explain each processing
+node, the trigger conditions, the alert thresholds and the notifications received.}
+\placeholder{[Content]}
+
+\subsection{OTA Firmware Update (T14)}
+\guidance{Describe packaging and uploading firmware to CoreIOT, assigning it to
+devices, the device download and update process, and firmware versions before
+and after the update.}
+\placeholder{[Content]}
+
+\section{Advanced Features}
+\guidance{Present the features N01--N07 your group has implemented (if any). If
+none, write ``Not implemented''.}

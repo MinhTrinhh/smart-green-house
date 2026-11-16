@@ -1,0 +1,54 @@
+% !TeX root = ../report.tex
+\chapter{SYSTEM MEASUREMENT AND TESTING}
+
+\guidance{This chapter verifies the objectives in Section 1.3 with actual
+measurement data, rather than simply stating that ``the system works well''.
+Each measurement should be repeated several times, reporting the mean, minimum
+and maximum values.}
+
+\section{Test Environment and Scenarios}
+\guidance{Describe the test space, number of devices, distances and network
+conditions; list the scenarios (e.g., continuous 24-hour operation, Wi-Fi
+disconnection, simulated threshold violations).}
+\placeholder{[Content]}
+
+\section{Measurement Results}
+\guidance{Suggested metrics: end-to-end latency, control latency, packet loss
+rate, transmission range, AI model accuracy and inference time, OTA update
+time, alert response time, and power consumption. Present them in tables with charts.}
+\begin{table}[htbp]
+  \centering
+  \begingroup
+  \fontsize{10}{12}\selectfont
+  \renewcommand{\arraystretch}{1.15}
+  \caption{Summary of measurement results}
+  \label{tab:measurement-results}
+  \begin{tabularx}{\textwidth}{|C{0.05\textwidth}|X|C{0.10\textwidth}|C{0.10\textwidth}|C{0.15\textwidth}|C{0.12\textwidth}|}
+    \hline
+    \rowcolor{tableheader}\color{white}\bfseries No. & \color{white}\bfseries Metric &
+    \color{white}\bfseries Trials & \color{white}\bfseries Mean &
+    \color{white}\bfseries Min / Max & \color{white}\bfseries Target \\
+    \hline
+    1 & Sensor $\rightarrow$ dashboard latency (ms) & […] & […] & […] & [< …] \\
+    \hline
+    2 & ESP-NOW packet loss (\%) & […] & […] & […] & [< …] \\
+    \hline
+    3 & AI model accuracy (\%) & […] & […] & […] & [> …] \\
+    \hline
+    4 & OTA update time (s) & […] & […] & […] & […] \\
+    \hline
+  \end{tabularx}
+  \endgroup
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \fbox{\parbox[c][4cm][c]{0.85\textwidth}{\centering Insert figure here}}
+  \caption{Chart of [measurement]}
+\end{figure}
+
+\section{Evaluation}
+\guidance{Compare the results with the objectives, explain why any targets were
+not met, and describe the errors encountered during testing and how they were
+resolved.}
+\placeholder{[Content]}

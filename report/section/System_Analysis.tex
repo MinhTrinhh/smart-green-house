@@ -1,0 +1,121 @@
+% !TeX root = ../report.tex
+\chapter{SYSTEM ANALYSIS}
+
+\guidance{This chapter turns the features in Section 1.4 into a system
+architecture and technology choices. Every technology choice must be
+\textbf{mapped to the technology element list T01--T15, N01--N07} in the project
+announcement. If a technology outside the list is used, dedicate a section to
+describing it (Section 2.5).}
+
+\section{Overall Architecture}
+\guidance{Draw a block diagram of the whole system: device nodes, IoT Gateway,
+CoreIOT server, users (dashboard, mobile). Clearly show the direction of the
+data flow (telemetry), the control flow (RPC/command), and the protocol on each
+link. State whether the design is direct, gateway-based or a combination.}
+
+\begin{figure}[htbp]
+  \centering
+  \fbox{\parbox[c][4cm][c]{0.85\textwidth}{\centering Insert figure here}}
+  \caption{Overall system architecture}
+\end{figure}
+
+\section{Functional Decomposition}
+\guidance{Decompose each feature F0x into sub-functions (acquisition,
+processing, transmission, storage, display, control). A tree-style functional
+decomposition diagram or a use case diagram may be used.}
+\begin{figure}[htbp]
+  \centering
+  \fbox{\parbox[c][4cm][c]{0.85\textwidth}{\centering Insert figure here}}
+  \caption{Functional decomposition diagram}
+\end{figure}
+
+\section{Feature Layers}
+\guidance{Analyze the system layer by layer. For each layer, present:
+requirements, candidate technology options, the chosen option and the rationale
+(comparing cost, latency, range, energy, complexity).}
+\subsection{Sensor Layer}
+\guidance{Sensor types, measured quantities, interfaces (I2C on Tasmota -- T01,
+Modbus RS485 -- T02, BLE -- T03), sampling rate and accuracy.}
+\placeholder{[Content]}
+
+\subsection{Communication Layer}
+\guidance{Communication between devices (ESP-NOW -- T06, BLE) and between
+devices/gateway and CoreIOT (MQTT, HTTP). Describe the packet format, MQTT
+topics, and the JSON structure of telemetry, attributes and RPC.}
+\placeholder{[Content]}
+
+\subsection{IoT Gateway Layer}
+\guidance{Hardware platform (PC/Raspberry Pi), data aggregation and command
+distribution (T08), local interface (T10), and synchronization with the Gateway
+on CoreIOT (T15).}
+\placeholder{[Content]}
+
+\subsection{Artificial Intelligence Layer}
+\guidance{The AI task to be solved, where the model runs (on the device -- T04,
+on the Gateway -- T09, on a GPU -- N04), input/output data and training tools
+(T05).}
+\placeholder{[Content]}
+
+\subsection{Application Layer and CoreIOT Platform}
+\guidance{Device profile, template, dashboard (T11), RuleChain (T12),
+notification (T13), OTA (T14); mobile app, custom dashboard (N05, N06), virtual
+assistant (N01), if any.}
+\placeholder{[Content]}
+
+\section{Feature -- Technology Element Mapping}
+\guidance{This table links Chapter 1 to the grading scheme. Each feature F0x is
+mapped to one or more technology element codes; conversely, each technology
+element claimed for grading must serve at least one specific feature.}
+
+\begin{table}[htbp]
+  \centering
+  \begingroup
+  \fontsize{10}{12}\selectfont
+  \renewcommand{\arraystretch}{1.15}
+  \caption{Mapping of features to technology elements}
+  \label{tab:technology-mapping}
+  \begin{tabularx}{\textwidth}{|C{0.12\textwidth}|X|p{0.22\textwidth}|p{0.20\textwidth}|}
+    \hline
+    \rowcolor{tableheader}\color{white}\bfseries Feature & \color{white}\bfseries Short description &
+    \color{white}\bfseries Technology codes & \color{white}\bfseries Device / Component \\
+    \hline
+    F01 & […] & [T02, T06] & [Node 1 $\rightarrow$ Gateway] \\
+    \hline
+    F02 & […] & [T08, T15] & [PC Gateway] \\
+    \hline
+    F03 & […] & [T12, T13] & [CoreIOT RuleChain] \\
+    \hline
+  \end{tabularx}
+  \endgroup
+\end{table}
+
+\section{New Technologies (if any)}
+\guidance{If a technology outside the list is used (e.g., LoRa, Zigbee, Matter,
+Node-RED), describe its operating principle, the reason for choosing it and its
+role in the system, with citations.}
+
+\placeholder{[Content, or write ``Not used'']}
+
+\section{Hardware List}
+\guidance{List every device or component used in the system.}
+\begin{table}[htbp]
+  \centering
+  \begingroup
+  \fontsize{10}{12}\selectfont
+  \renewcommand{\arraystretch}{1.15}
+  \caption{Hardware list}
+  \label{tab:hardware-list}
+  \begin{tabularx}{\textwidth}{|C{0.05\textwidth}|p{0.24\textwidth}|p{0.18\textwidth}|C{0.07\textwidth}|X|}
+    \hline
+    \rowcolor{tableheader}\color{white}\bfseries No. & \color{white}\bfseries Device / Component &
+    \color{white}\bfseries Interface & \color{white}\bfseries Qty & \color{white}\bfseries Role in the system \\
+    \hline
+    1 & YoloUNO (ESP32-S3) & Wi-Fi, BLE & […] & [Sensor node / Gateway] \\
+    \hline
+    2 & [Sensor …] & [I2C / RS485] & […] & […] \\
+    \hline
+    3 & […] & […] & […] & […] \\
+    \hline
+  \end{tabularx}
+  \endgroup
+\end{table}

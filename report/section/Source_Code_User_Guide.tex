@@ -1,0 +1,41 @@
+% !TeX root = ../report.tex
+\chapter{SOURCE CODE USER GUIDE}
+
+\section{Repository Link and Directory Structure}
+Source code repository: \url{https://github.com/…}
+
+\guidance{The content of this chapter must be consistent with the README.md file
+on GitHub. Goal: someone else should be able to install and run the system on
+their own just by following the instructions.}
+
+\begin{lstlisting}
+iot-project/
+├── firmware/
+│   ├── node_sensor/      # Sensor node firmware
+│   └── node_actuator/    # Actuator node firmware
+├── gateway/              # IoT Gateway source code
+├── ai/                   # Data, notebooks, exported models
+├── coreiot/              # Dashboard and RuleChain files
+├── docs/                 # Images and diagrams
+└── README.md
+\end{lstlisting}
+
+\section{Environment Requirements}
+\guidance{Required hardware; software and versions (PlatformIO/Arduino IDE,
+Python, libraries).}
+\placeholder{[Content]}
+
+\section{Installation and Configuration}
+\guidance{Steps to clone, install libraries, configure Wi-Fi and the device
+access tokens on CoreIOT, and import the dashboard and RuleChain.
+\textbf{Do not push real passwords or tokens to GitHub}; use sample
+configuration files such as \texttt{config.example.h} and \texttt{.env.example}.}
+\placeholder{[Content]}
+
+\section{Build, Flash and Run}
+\guidance{Commands to build/flash the firmware and start the Gateway, the order
+in which to power on devices, and how to check that the system works correctly.}
+\begin{lstlisting}
+pio run -e yolo_uno -t upload
+python gateway/main.py --config gateway/config.yaml
+\end{lstlisting}

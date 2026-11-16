@@ -1,0 +1,157 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{iotreport}[2026/11/16 HCMUT IoT report template]
+
+\RequirePackage{fontspec}
+\setmainfont{Times New Roman}
+\newfontfamily\codefont{Menlo}
+\RequirePackage{polyglossia}
+\setdefaultlanguage{english}
+
+\RequirePackage[a4paper,top=2cm,bottom=2cm,left=2.5cm,right=2cm,
+  headheight=25.4pt,headsep=0.35cm,footskip=0.75cm]{geometry}
+\RequirePackage{graphicx}
+\RequirePackage[table]{xcolor}
+\RequirePackage{eso-pic}
+\RequirePackage{array}
+\RequirePackage{longtable}
+\RequirePackage{tabularx}
+\RequirePackage{xltabular}
+\RequirePackage{caption}
+\RequirePackage{fancyhdr}
+\RequirePackage{setspace}
+\RequirePackage{hyperref}
+\RequirePackage{listings}
+\RequirePackage{enumitem}
+\RequirePackage{titlesec}
+\RequirePackage[most]{tcolorbox}
+
+% Colors measured from IoTReport_Template.docx.
+\definecolor{chapterteal}{HTML}{064E5B}
+\definecolor{sectionteal}{HTML}{038192}
+\definecolor{tableheader}{HTML}{038192}
+\definecolor{tablegroup}{HTML}{E6F4F5}
+\definecolor{guidancefill}{HTML}{EEF7F8}
+\definecolor{guidancetext}{HTML}{3A5A60}
+\definecolor{tableline}{HTML}{8FB8BD}
+\definecolor{headergray}{HTML}{666666}
+\definecolor{placeholderred}{HTML}{C0504D}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=chapterteal,
+  citecolor=chapterteal,
+  pdfborder={0 0 0}
+}
+
+\setstretch{1.02}
+\setlength{\emergencystretch}{3em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{3}
+
+% Word template: Heading 1 = 16 pt #064E5B; Heading 2 = 14 pt
+% #038192; Heading 3 = bold italic 13 pt #064E5B.
+\titleformat{\chapter}[hang]
+  {\bfseries\color{chapterteal}\fontsize{16}{19}\selectfont}
+  {CHAPTER \thechapter.}{0.45em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{8pt}
+\titleformat{name=\chapter,numberless}[hang]
+  {\bfseries\color{chapterteal}\fontsize{16}{19}\selectfont}
+  {}{0pt}{}
+\titleformat{\section}
+  {\bfseries\color{sectionteal}\fontsize{14}{17}\selectfont}
+  {\thesection.}{0.45em}{}
+\titlespacing*{\section}{0pt}{10pt}{5pt}
+\titleformat{\subsection}
+  {\bfseries\itshape\color{chapterteal}\fontsize{13}{16}\selectfont}
+  {\thesubsection.}{0.45em}{}
+\titlespacing*{\subsection}{0pt}{7pt}{4pt}
+
+\captionsetup{
+  font={small,it},
+  labelfont=it,
+  justification=centering,
+  skip=5pt
+}
+
+\arrayrulecolor{tableline}
+\setlength{\arrayrulewidth}{0.4pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.18}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+\newtcolorbox{guidancebox}{
+  enhanced,
+  breakable,
+  colback=guidancefill,
+  colframe=gray!75,
+  boxrule=0.45pt,
+  leftrule=3pt,
+  left=6pt,right=6pt,top=5pt,bottom=5pt,
+  before skip=5pt,after skip=6pt,
+  sharp corners,
+  fontupper=\itshape\color{guidancetext}\fontsize{11}{13}\selectfont
+}
+\newcommand{\guidance}[1]{%
+  \begin{guidancebox}
+    {\bfseries\itshape\color{sectionteal}Guidance\par}
+    #1
+  \end{guidancebox}%
+}
+
+\newcommand{\placeholder}[1]{\textcolor{placeholderred}{#1}}
+
+\newcommand{\tablehead}[1]{\cellcolor{tableheader}\color{white}\bfseries #1}
+\newcommand{\tablegroup}[1]{\rowcolor{tablegroup}\color{chapterteal}\bfseries #1}
+\newcommand{\frontheading}[1]{%
+  \par\vspace{8pt}%
+  {\bfseries\color{chapterteal}\fontsize{16}{19}\selectfont #1\par}%
+  \vspace{8pt}%
+}
+
+\lstset{
+  basicstyle=\codefont\fontsize{10}{12}\selectfont,
+  backgroundcolor=\color{gray!10},
+  frame=none,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  xleftmargin=10pt,
+  xrightmargin=10pt,
+  aboveskip=5pt,
+  belowskip=5pt
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\color{headergray}\fontsize{10}{12}\selectfont Ho Chi Minh City University of Technology -- VNU-HCM}
+\fancyhead[R]{\color{headergray}\fontsize{10}{12}\selectfont IoT Course Project Report -- Group [GroupCode]}
+\fancyfoot[C]{\color{headergray}\fontsize{10}{12}\selectfont Page \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{sectionteal}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyhead[L]{\color{headergray}\fontsize{10}{12}\selectfont Ho Chi Minh City University of Technology -- VNU-HCM}%
+  \fancyhead[R]{\color{headergray}\fontsize{10}{12}\selectfont IoT Course Project Report -- Group [GroupCode]}%
+  \fancyfoot[C]{\color{headergray}\fontsize{10}{12}\selectfont Page \thepage}%
+  \renewcommand{\headrulewidth}{0.4pt}%
+  \renewcommand{\headrule}{\hbox to\headwidth{\color{sectionteal}\leaders\hrule height \headrulewidth\hfill}}%
+}
+
+\AtBeginDocument{%
+  \renewcommand{\contentsname}{TABLE OF CONTENTS}%
+  \renewcommand{\listfigurename}{LIST OF FIGURES}%
+  \renewcommand{\listtablename}{LIST OF TABLES}%
+}
+\renewcommand{\tablename}{Table}
+\renewcommand{\figurename}{Figure}
+
+% TOC indentation/spacing from the Word template.
+\makeatletter
+\renewcommand*\l@chapter{\@dottedtocline{0}{0em}{2.8em}}
+\renewcommand*\l@section{\@dottedtocline{1}{1.3em}{2.3em}}
+\renewcommand*\l@subsection{\@dottedtocline{2}{2.6em}{3.2em}}
+\makeatother
