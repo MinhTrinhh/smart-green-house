@@ -15,9 +15,83 @@ link. State whether the design is direct, gateway-based or a combination.}
 
 \begin{figure}[htbp]
   \centering
-  \fbox{\parbox[c][4cm][c]{0.85\textwidth}{\centering Insert figure here}}
+  \begin{tikzpicture}[
+    x=1cm,
+    y=1cm,
+    box/.style={
+      draw=chapterteal,
+      very thick,
+      rounded corners=2pt,
+      fill=tablegroup,
+      align=center,
+      font=\fontsize{10}{12}\selectfont\bfseries,
+      text width=3.5cm,
+      minimum height=0.9cm,
+      inner sep=5pt
+    },
+    gateway/.style={box,fill=sectionteal!12},
+    edge/.style={box,fill=white},
+    link/.style={<->,>=latex,very thick,draw=chapterteal},
+    linklabel/.style={
+      align=center,
+      fill=white,
+      inner sep=2pt,
+      font=\fontsize{8}{9.5}\selectfont
+    }
+  ]
+    \node[box] (core) at (-2.5,4.8) {CoreIOT Platform};
+
+    \node[gateway] (gateway) at (-2.5,2.45) {Laptop Local Gateway};
+
+    \node[edge] (devkit) at (-2.5,-0.35) {ESP32 DevKit V1};
+
+    \node[edge] (s3) at (5,-0.35) {ESP32-S3};
+
+    \draw[link] (core) -- (gateway)
+      node[linklabel,pos=0.50,right=5pt]
+      {MQTT over Internet\\telemetry $\uparrow$\quad RPC/commands $\downarrow$};
+
+    \draw[link] (gateway) -- (devkit)
+      node[linklabel,pos=0.50,right=5pt]
+      {BLE\\telemetry $\uparrow$\quad commands $\downarrow$};
+
+    \draw[link] (devkit.east) -- (s3.west)
+      node[linklabel,pos=0.50]
+      {ESP-NOW\\state $\leftrightarrow$ commands};
+
+    \draw[dashed,draw=tableline,rounded corners=3pt]
+      (-4.65,-1.20) rectangle (7.35,0.50);
+    \node[fill=white,font=\fontsize{8}{9.5}\selectfont\bfseries,
+      text=chapterteal] at (1.95,-1.20) {Greenhouse edge layer};
+  \end{tikzpicture}
   \caption{Overall system architecture}
+  \label{fig:overall-architecture}
 \end{figure}
+
+The design is a hybrid gateway and peer-to-peer architecture centered on the
+ESP32 DevKit V1. The DHT20 sensor, fan motor driver, and vent servo are all
+connected to the DevKit, which executes the automatic temperature and humidity
+rules. Keeping the sensing, decision, and actuation functions on one board
+avoids splitting the critical control loop across a wireless connection.
+
+The laptop gateway communicates directly with the DevKit through BLE. The
+DevKit sends temperature, humidity, fan state, and vent angle to the gateway;
+the gateway stores these values locally and forwards them to CoreIOT through
+MQTT. Commands from either the CoreIOT dashboard or the laptop's local UI
+travel in the opposite direction through the same BLE connection.
+
+The ESP32-S3 is an independent local-interface node rather than an actuator
+controller or a relay for the laptop gateway. It serves the greenhouse webpage
+over Wi-Fi and exchanges current state and manual commands with the DevKit over
+ESP-NOW. Therefore, a grower can connect with a phone or another browser and
+control the fan or vent when the laptop gateway is unavailable or inconvenient
+to access. The S3 should operate as a Wi-Fi SoftAP, or in AP+STA mode, so that
+the local webpage remains reachable when the router is unavailable.
+
+Automatic threshold control remains entirely on the DevKit and does not depend
+on the S3, laptop, router, or Internet connection. The S3 provides an additional
+manual-control path, while the gateway and CoreIOT provide storage, remote
+monitoring, and remote control.
 
 \section{Functional Decomposition}
 \guidance{Decompose each feature F0x into sub-functions (acquisition,
@@ -25,7 +99,10 @@ processing, transmission, storage, display, control). A tree-style functional
 decomposition diagram or a use case diagram may be used.}
 \begin{figure}[htbp]
   \centering
-  \fbox{\parbox[c][4cm][c]{0.85\textwidth}{\centering Insert figure here}}
+  \fbox{\parbox[c][4cm][c]{0.85\textwidth}{\centering
+  Sense \(\rightarrow\) classify threshold \(\rightarrow\) command\\
+  \(\downarrow\) \hspace{3.2cm} \(\downarrow\)\\
+  publish telemetry \hspace{1.3cm} actuate fan/vent \(\rightarrow\) publish actual state}}
   \caption{Functional decomposition diagram}
 \end{figure}
 
@@ -35,32 +112,65 @@ requirements, candidate technology options, the chosen option and the rationale
 (comparing cost, latency, range, energy, complexity).}
 \subsection{Sensor Layer}
 \guidance{Sensor types, measured quantities, interfaces (I2C on Tasmota -- T01,
-Modbus RS485 -- T02, BLE -- T03), sampling rate and accuracy.}
-\placeholder{[Content]}
+Modbus RS485 -- T02, BLE), sampling rate and accuracy.}
+The DHT20 provides temperature and relative humidity through I2C on the ESP32
+DevKit. Measurements are sampled periodically and associated with a timestamp.
+The sensor is positioned near the plant canopy rather than directly beside the
+fan, so that the readings represent the greenhouse microclimate. Both actuators
+are controlled by the DevKit. The fan is driven through a suitable transistor,
+relay, or motor driver; it is never connected directly to an ESP32 GPIO pin.
+The servo is connected to a PWM-capable DevKit pin and controls a roof flap or
+side louver over a \(0\)--\(90^\circ\) range.
 
 \subsection{Communication Layer}
-\guidance{Communication between devices (ESP-NOW -- T06, BLE) and between
+\guidance{Communication between devices (ESP-NOW, BLE) and between
 devices/gateway and CoreIOT (MQTT, HTTP). Describe the packet format, MQTT
 topics, and the JSON structure of telemetry, attributes and RPC.}
-\placeholder{[Content]}
+The DevKit exchanges telemetry, actuator state, and commands with the laptop
+gateway using BLE. It also exchanges current system state and manual
+control messages with the ESP32-S3 using ESP-NOW. The S3 uses Wi-Fi only
+to serve the local webpage; it is not part of the communication path between
+the laptop gateway and the DevKit. The gateway uploads telemetry to CoreIOT
+using the MQTT gateway API (T15).
+
+Telemetry is represented as JSON with fields such as
+\texttt{temperature\_c}, \texttt{humidity\_pct}, \texttt{fan\_on}, and
+\texttt{vent\_angle}. RPC messages contain an actuator name and requested
+value. After a command is executed, the device publishes the actual state so
+that the edge webpage, gateway UI, and CoreIOT dashboard remain consistent.
 
 \subsection{IoT Gateway Layer}
 \guidance{Hardware platform (PC/Raspberry Pi), data aggregation and command
 distribution (T08), local interface (T10), and synchronization with the Gateway
 on CoreIOT (T15).}
-\placeholder{[Content]}
+The laptop gateway is a Python service that acts as the local integration
+point. It receives BLE notifications from the DevKit, stores recent readings
+and pending uploads in SQLite, and returns fan or vent commands to the DevKit
+through BLE. The local UI (T10) displays current values, actuator state,
+gateway connectivity, and queued records. When the Internet is unavailable,
+the gateway keeps local records and retries synchronization after reconnection
+(T08).
 
 \subsection{Artificial Intelligence Layer}
 \guidance{The AI task to be solved, where the model runs (on the device -- T04,
 on the Gateway -- T09, on a GPU -- N04), input/output data and training tools
 (T05).}
-\placeholder{[Content]}
+No artificial-intelligence model is required for the initial greenhouse
+controller. The control decision is deterministic threshold logic, which is
+more transparent and easier to validate for a safety-related actuator. A
+future extension could use historical telemetry to predict overheating, but
+such a model is outside the initial scope.
 
 \subsection{Application Layer and CoreIOT Platform}
 \guidance{Device profile, template, dashboard (T11), RuleChain (T12),
 notification (T13), OTA (T14); mobile app, custom dashboard (N05, N06), virtual
 assistant (N01), if any.}
-\placeholder{[Content]}
+CoreIOT contains a virtual device for the DevKit greenhouse controller. The
+dashboard presents temperature, humidity, fan state, and vent angle; RPC
+controls allow manual operation. Optional RuleChain and notification
+features can generate alerts when values exceed the configured thresholds
+(T12--T13). The laptop is represented as a synchronized CoreIOT gateway so
+that telemetry and commands can move in both directions (T15).
 
 \section{Feature -- Technology Element Mapping}
 \guidance{This table links Chapter 1 to the grading scheme. Each feature F0x is
@@ -79,11 +189,21 @@ element claimed for grading must serve at least one specific feature.}
     \rowcolor{tableheader}\color{white}\bfseries Feature & \color{white}\bfseries Short description &
     \color{white}\bfseries Technology codes & \color{white}\bfseries Device / Component \\
     \hline
-    F01 & […] & [T02, T06] & [Node 1 $\rightarrow$ Gateway] \\
+    F01 & Environmental sensing and telemetry & -- & DevKit $\rightarrow$ laptop \\
     \hline
-    F02 & […] & [T08, T15] & [PC Gateway] \\
+    F02 & Automatic fan and vent actuation & -- & ESP32 DevKit firmware \\
     \hline
-    F03 & […] & [T12, T13] & [CoreIOT RuleChain] \\
+    F03 & ESP-NOW state and local-command exchange & -- & DevKit \(\leftrightarrow\) S3 \\
+    \hline
+    F04 & Local webpage and manual control & T07 & ESP32-S3 \\
+    \hline
+    F05 & Aggregation, buffering, and command routing & T08 & Laptop gateway \\
+    \hline
+    F06 & Local monitoring and control & T10 & Gateway web UI \\
+    \hline
+    F07 & Remote dashboard, RPC, and synchronization & T11, T15 & CoreIOT and laptop gateway \\
+    \hline
+    F08 & Automatic operation during network outages & -- & ESP32 DevKit firmware \\
     \hline
   \end{tabularx}
   \endgroup
@@ -94,7 +214,9 @@ element claimed for grading must serve at least one specific feature.}
 Node-RED), describe its operating principle, the reason for choosing it and its
 role in the system, with citations.}
 
-\placeholder{[Content, or write ``Not used'']}
+No technology outside the listed course elements is required for the initial
+design. BLE, Wi-Fi, ESP-NOW, MQTT, SQLite, and the Python gateway are used as
+the communication and integration mechanisms described above.
 
 \section{Hardware List}
 \guidance{List every device or component used in the system.}
@@ -110,11 +232,17 @@ role in the system, with citations.}
     \rowcolor{tableheader}\color{white}\bfseries No. & \color{white}\bfseries Device / Component &
     \color{white}\bfseries Interface & \color{white}\bfseries Qty & \color{white}\bfseries Role in the system \\
     \hline
-    1 & YoloUNO (ESP32-S3) & Wi-Fi, BLE & […] & [Sensor node / Gateway] \\
+    1 & ESP32 DevKit & BLE, ESP-NOW, I2C, GPIO, PWM & 1 & DHT20 sensing, threshold control, fan control, and vent-servo control \\
     \hline
-    2 & [Sensor …] & [I2C / RS485] & […] & […] \\
+    2 & ESP32-S3 N16R8 & Wi-Fi, ESP-NOW & 1 & Local webpage and manual-control interface \\
     \hline
-    3 & […] & […] & […] & […] \\
+    3 & DHT20 temperature/humidity sensor & I2C & 1 & Plant-canopy climate measurement \\
+    \hline
+    4 & Servo motor and vent flap & PWM / mechanical linkage & 1 & Roof or side ventilation control \\
+    \hline
+    5 & DC fan and motor driver & GPIO / external power & 1 & Exhaust or air-circulation actuator \\
+    \hline
+    6 & Laptop & Wi-Fi, BLE & 1 & Python gateway, SQLite, and local UI \\
     \hline
   \end{tabularx}
   \endgroup

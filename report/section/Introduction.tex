@@ -12,7 +12,27 @@ products), cited in the text as [1], [2], \ldots}
 target users and their specific needs. Include supporting data (with citations)
 to show that the problem is real and significant.}
 
-\placeholder{[Content]}
+Greenhouses provide a controlled environment for plant growth, but their transparent
+walls and roof can trap solar heat. Plant transpiration can also increase relative
+humidity, creating conditions that encourage fungal disease and reduce plant
+health [1], [2]. Manual ventilation is slow to respond and requires the grower
+to remain near the greenhouse. A small automated system can instead observe the
+greenhouse microclimate and operate vents and fans when predefined thresholds
+are reached.
+
+This project proposes a smart greenhouse ventilation system for a small
+experimental greenhouse. It measures air temperature and relative humidity near
+the plant canopy, sends measurements to local and cloud interfaces, and controls
+a motorized roof or side vent together with an exhaust fan. The system is
+designed for demonstration at small scale. The target users are students,
+small-scale growers, and greenhouse operators who need inexpensive monitoring,
+automatic ventilation, and local control during network failures.
+
+The design follows the principle that ventilation is the primary low-cost
+method for removing excess heat and moisture from a greenhouse. It does not
+attempt to cool the enclosure to room temperature. Instead, it maintains a
+defined operating range and protects plants by opening the vent and running the
+fan when overheating or excessive humidity is detected.
 
 \section{Related Solutions}
 \guidance{Briefly survey 2--4 similar systems, products, or studies: main
@@ -20,14 +40,50 @@ functions, technologies used, strengths and weaknesses. Conclude with a remark
 on the gap your project aims to address. A comparison table may be used to
 highlight what sets your project apart.}
 
-\placeholder{[Content]}
+Existing greenhouse-control solutions range from commercial controllers to
+small hobby prototypes. Commercial systems typically integrate temperature and
+humidity sensing with rule-based operation of fans and vents [2], and many also
+provide cloud dashboards and alerts. Such systems offer broad functionality,
+but their cost and proprietary hardware or software can limit modification and
+experimentation. At the other end of the range, low-cost prototypes are easier
+to reproduce but often support only local monitoring or one actuator. Systems
+that place all control logic in the cloud may also lose monitoring or control
+functions when Internet connectivity is interrupted.
+
+The proposed system addresses these limitations through three coordinated
+levels of operation: ESP32-based edge control for immediate ventilation, a
+laptop gateway for data aggregation and offline operation, and the CoreIOT
+platform for remote monitoring. The ESP-NOW link between the two ESP32 boards,
+using the peer-to-peer mechanism described in [3], allows automatic ventilation
+to continue when the laptop, router, or Internet connection is unavailable. A
+local web interface also provides a nearby user with an independent monitoring
+and manual-control path.
 
 \section{Project Objectives}
 \guidance{State the overall objective and specific, measurable objectives (e.g.,
 alert latency under 5 seconds, recognition accuracy above 90\%, a system of 3
 sensor nodes). These objectives will be verified in Chapter 4.}
 
-\placeholder{[Content]}
+The overall objective is to design and prototype a fault-tolerant IoT system
+that monitors a greenhouse microclimate and automatically controls ventilation.
+The following objectives are proposed for verification in Chapter 4:
+
+\begin{itemize}
+  \item measure temperature and relative humidity from the plant-canopy area
+        using an I2C sensor;
+  \item open a motorized vent and activate the exhaust fan when temperature
+        reaches \(30\,^{\circ}\mathrm{C}\), or when humidity reaches \(85\%\);
+  \item transmit sensor and actuator state between the ESP32 DevKit and local
+        gateway through BLE, and exchange local-web commands and state between
+        the ESP32 boards through ESP-NOW;
+  \item provide local device control through an on-device web server and a
+        laptop gateway interface;
+  \item synchronize telemetry and actuator state with CoreIOT for remote
+        dashboards and RPC control;
+  \item maintain automatic edge control during a laptop, router, or Internet
+        outage, with a target local response time below 5 seconds after a
+        threshold crossing.
+\end{itemize}
 
 \section{Proposed System Features}
 \guidance{This is the \textbf{most important} part of Chapter 1. List all system
@@ -39,28 +95,95 @@ the report. Each feature must be described clearly, specifically and verifiably.
   \begingroup
   \fontsize{10}{12}\selectfont
   \renewcommand{\arraystretch}{1.15}
-  \caption{List of system features}
   \label{tab:system-features}
   \begin{tabularx}{\textwidth}{|C{0.10\textwidth}|X|p{0.22\textwidth}|C{0.12\textwidth}|}
     \hline
     \rowcolor{tableheader}\color{white}\bfseries Code & \color{white}\bfseries Feature description &
     \color{white}\bfseries Implementing device & \color{white}\bfseries Priority \\
     \hline
-    F01 & [Specific feature description] & [Node 1] & [Required] \\
+    F01 & Measure greenhouse temperature and relative humidity and publish the current readings. & ESP32 DevKit & Required \\
     \hline
-    F02 & […] & [Gateway] & [Required] \\
+    F02 & Control the exhaust fan and motorized vent using temperature and humidity rules. & ESP32 DevKit & Required \\
     \hline
-    F03 & […] & [CoreIOT] & [Extension] \\
+    F03 & Exchange system state and local-web control messages between the controller and interface nodes using ESP-NOW. & ESP32 DevKit/S3 & Required \\
+    \hline
+    F04 & Provide a local webpage for live readings and manual fan and vent control. & ESP32-S3 & Required \\
+    \hline
+    F05 & Aggregate BLE data, buffer it locally, and distribute commands through the laptop gateway. & Laptop gateway & Required \\
+    \hline
+    F06 & Display historical data and provide local monitoring and control on the gateway. & Gateway UI & Required \\
+    \hline
+    F07 & Synchronize virtual greenhouse devices with CoreIOT dashboards and RPC controls. & CoreIOT gateway & Required \\
+    \hline
+    F08 & Continue threshold-based ventilation on the DevKit during gateway and network outages. & ESP32 DevKit & Required \\
     \hline
   \end{tabularx}
   \endgroup
+  \caption{List of system features}
 \end{table}
 
 \section{Scope and Limitations}
 \guidance{State clearly what the system will and will not do within the scope of
 the project (e.g., tested only in the lab, solar battery power not considered).}
 
-\placeholder{[Content]}
+The prototype includes two ESP32-based edge nodes, a Python gateway running on
+a laptop, and a CoreIOT deployment. The greenhouse model is a small enclosure
+with one motorized vent and one exhaust or circulation fan. Temperature and
+humidity are the only environmental variables in the initial version.
+
+The project does not include irrigation, lighting control, nutrient dosing,
+weather forecasting, rain detection, solar power management, or full
+greenhouse-scale cooling. The thresholds are configurable demonstration
+parameters rather than universal agronomic recommendations. Testing is
+performed on a small indoor model, so results do not represent the thermal
+behavior of a commercial greenhouse. Automatic safety behavior is limited to
+the available sensors and actuators; a real installation would require
+independent over-temperature protection, weatherproof hardware, and mechanical
+limit switches.
 
 \section{Report Structure}
-\placeholder{[Summarize the following chapters in one paragraph.]}
+The organization and content of the report are summarized in
+Table~\ref{tab:report-structure}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Report structure}
+  \label{tab:report-structure}
+  \begingroup
+  \fontsize{10}{12}\selectfont
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\textwidth}{|p{0.27\textwidth}|X|}
+    \hline
+    \rowcolor{tableheader}
+    \color{white}\bfseries Chapter & \color{white}\bfseries Content \\
+    \hline
+    Chapter 1: Introduction & Presents the greenhouse ventilation problem,
+    related solutions, project objectives, proposed features, scope, and
+    limitations. \\
+    \hline
+    Chapter 2: System Analysis & Describes the system architecture, hardware
+    and communication design, processing logic, CoreIOT integration, and the
+    mapping between system features and selected IoT technologies. \\
+    \hline
+    Chapter 3: System Implementation & Explains the implementation of the
+    ESP32 firmware, ESP-NOW and BLE communication, laptop gateway, local user
+    interfaces, and CoreIOT platform. \\
+    \hline
+    Chapter 4: System Measurement and Testing & Evaluates sensing,
+    communication, automation, response latency, and fault-tolerant operation
+    using defined test cases and measured results. \\
+    \hline
+    Chapter 5: Conclusion and Future Work & Summarizes the achieved results,
+    identifies the system's limitations, and proposes directions for future
+    development. \\
+    \hline
+    Chapter 6: Source Code User Guide & Provides the repository structure,
+    environment requirements, installation and configuration instructions,
+    and procedures for building and running the system. \\
+    \hline
+    References and Appendices & Lists the sources cited in the report and
+    provides supplementary technical material. \\
+    \hline
+  \end{tabularx}
+  \endgroup
+\end{table}
