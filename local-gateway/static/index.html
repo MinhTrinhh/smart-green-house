@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local Gateway</title>
+  <style>
+    :root { font: 16px system-ui, sans-serif; color: #17332a; background: #f4f7f3; }
+    body { max-width: 840px; margin: 2.5rem auto; padding: 0 1rem; }
+    h1 { margin-bottom: .25rem; } p { line-height: 1.5; }
+    .muted { color: #5b7066; } .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .8rem; }
+    section, .tile { background: white; border: 1px solid #d9e3da; border-radius: 12px; padding: 1rem; margin: 1rem 0; }
+    .value { font-size: 1.8rem; font-weight: 700; margin-top: .3rem; }
+    button { font: inherit; border: 0; border-radius: 7px; padding: .65rem .9rem; background: #126345; color: white; cursor: pointer; margin: .25rem; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    input { font: inherit; padding: .5rem; max-width: 5rem; }
+    #message { min-height: 1.5rem; } .error { color: #a12020; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    th, td { padding: .45rem; text-align: left; border-bottom: 1px solid #edf0ed; }
+    .scroll { overflow-x: auto; }
+    .tabs { display: flex; border-bottom: 1px solid #d9e3da; margin-top: 1.5rem; }
+    .tabs button { margin: 0 0 -1px; border: 1px solid #d9e3da; border-bottom: 1px solid white; border-radius: 9px 9px 0 0; background: white; color: #17332a; font-weight: 700; }
+    .device-panel { border: 1px solid #d9e3da; border-top: 0; border-radius: 0 0 12px 12px; background: #fff; padding: 1rem; }
+    .device-panel .tile { background: #f8faf7; }
+    .manual-controls { margin-top: 1rem; transition: opacity .2s, filter .2s; }
+    .manual-controls.inactive { opacity: .6; filter: blur(1px); }
+    .manual-controls button:first-child { margin-left: 0; }
+    .switch { display: inline-flex; align-items: center; gap: .65rem; background: transparent; color: inherit; padding: .4rem 0; margin: .25rem 1rem .25rem 0; }
+    .switch:disabled { opacity: .55; }
+    .switch-track { width: 2.8rem; height: 1.55rem; border-radius: 1rem; background: #a6b4aa; padding: .18rem; box-sizing: border-box; transition: background .2s; }
+    .switch-thumb { display: block; width: 1.19rem; height: 1.19rem; border-radius: 50%; background: white; box-shadow: 0 1px 3px #0003; transition: transform .2s; }
+    .switch[aria-checked="true"] .switch-track { background: #126345; }
+    .switch[aria-checked="true"] .switch-thumb { transform: translateX(1.25rem); }
+    .switch:focus-visible { outline: 2px solid #126345; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <h1>Local Gateway</h1>
+  <div class="tabs" role="tablist" aria-label="Devices">
+    <button id="device-tab" type="button" role="tab" aria-selected="true" aria-controls="device-panel">GreenHouse_1</button>
+  </div>
+  <main id="device-panel" class="device-panel" role="tabpanel" aria-labelledby="device-tab">
+    <p class="muted">Laptop gateway · <span id="link">Connecting…</span> · <span id="cloud">Cloud status pending</span></p>
+    <p id="simulation" class="error" hidden>SIMULATION: readings and controls are from MockS3, not hardware.</p>
+
+  <div class="grid">
+    <div class="tile">Temperature <div class="value" id="temperature">—</div></div>
+    <div class="tile">Humidity <div class="value" id="humidity">—</div></div>
+    <div class="tile">Fan <div class="value" id="fan">—</div></div>
+    <div class="tile">Vent <div class="value" id="vent">—</div></div>
+  </div>
+  <p>Last received: <span id="updated">—</span></p>
+  <p id="sensor-warning" class="error" hidden>Sensor error: temperature and humidity are last known readings.</p>
+
+  <section>
+    <h2>Control</h2>
+    <p class="muted">Local manual control. Automatic operation is managed in Core IoT when the cloud connection is available. The DevKit must confirm a command before this page reports success.</p>
+    <div class="manual-controls">
+      <button id="fan-toggle" class="switch" type="button" role="switch" aria-checked="false" aria-label="Fan" onclick="toggleFan()" disabled>
+        <span>Fan: <strong id="fan-setting">Off</strong></span><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+      </button>
+      <label>Vent angle <input id="angle" type="number" min="0" max="90" value="45" disabled>°</label>
+      <button id="vent-button" type="button" onclick="setVent()" disabled>Set vent</button>
+    </div>
+    <p id="message" role="status"></p>
+  </section>
+
+  <section>
+    <h2>Recent history</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Received</th><th>Temperature</th><th>Humidity</th><th>Fan</th><th>Vent</th></tr></thead>
+      <tbody id="history"></tbody>
+    </table></div>
+  </section>
+  </main>
+  <script>
+    const $ = id => document.getElementById(id);
+    const stamp = ms => new Date(ms).toLocaleString();
+    let latestState = null;
+    let deviceOnline = false;
+    let commandPending = false;
+
+    function renderControls() {
+      const available = deviceOnline && !commandPending && latestState !== null;
+      $('fan-setting').textContent = latestState?.fan_on ? 'On' : 'Off';
+      $('fan-toggle').setAttribute('aria-checked', String(latestState?.fan_on === true));
+      $('fan-toggle').disabled = !available;
+      $('angle').disabled = !available;
+      $('vent-button').disabled = !available;
+    }
+
+    function showState(s) {
+      latestState = s;
+      $('temperature').textContent = `${s.temperature_c.toFixed(1)} °C`;
+      $('humidity').textContent = `${s.humidity_pct.toFixed(1)} %`;
+      $('fan').textContent = s.fan_on ? 'On' : 'Off';
+      $('vent').textContent = `${s.vent_angle}°`;
+      $('updated').textContent = stamp(s.ts_ms);
+      $('sensor-warning').hidden = s.sensor_ok !== false;
+      renderControls();
+    }
+
+    async function refresh() {
+      try {
+        const [stateResponse, healthResponse] = await Promise.all([fetch('/api/state'), fetch('/api/health')]);
+        if (!stateResponse.ok || !healthResponse.ok) throw new Error('Gateway unavailable');
+        const data = await stateResponse.json(), health = await healthResponse.json();
+        $('device-tab').textContent = data.device_name;
+        $('simulation').hidden = !data.simulated;
+        $('link').textContent = data.online ? 'S3 connected' : 'S3 offline: showing last known values';
+        $('cloud').textContent = health.coreiot_online ? 'CoreIoT connected' :
+          health.coreiot_configured ? 'CoreIoT offline' : 'CoreIoT not configured';
+        $('cloud').textContent += ` · ${health.pending_uploads} pending uploads`;
+        deviceOnline = data.online;
+        if (data.state) showState(data.state);
+        else { latestState = null; renderControls(); }
+        const rows = await (await fetch('/api/history?limit=12')).json();
+        $('history').replaceChildren(...rows.reverse().map(s => {
+          const row = document.createElement('tr');
+          [stamp(s.ts_ms), s.temperature_c + ' °C', s.humidity_pct + ' %',
+           s.fan_on ? 'On' : 'Off', s.vent_angle + '°'].forEach(value => {
+            const cell = document.createElement('td'); cell.textContent = value; row.append(cell);
+          });
+          return row;
+        }));
+      } catch (error) {
+        $('link').textContent = `Gateway unavailable: ${error.message}`;
+        deviceOnline = false;
+        renderControls();
+      }
+    }
+
+    async function send(method, params) {
+      if (commandPending || !deviceOnline || !latestState) return;
+      commandPending = true;
+      $('message').textContent = 'Waiting for device confirmation…';
+      renderControls();
+      try {
+        const response = await fetch('/api/commands', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({method, params})
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.detail || 'Command failed');
+        $('message').textContent = 'DevKit confirmed the applied setting.';
+      } catch (error) {
+        $('message').textContent = `Command failed: ${error.message}`;
+      } finally {
+        await refresh();
+        commandPending = false;
+        renderControls();
+      }
+    }
+
+    function toggleFan() {
+      if (latestState) send('setFan', {on: !latestState.fan_on});
+    }
+
+    function setVent() {
+      if (!latestState) return;
+      const angle = Number($('angle').value);
+      if (!Number.isInteger(angle) || angle < 0 || angle > 90) {
+        $('message').textContent = 'Enter a whole angle from 0 to 90.'; return;
+      }
+      send('setVent', {angle});
+    }
+    refresh(); setInterval(() => { if (!commandPending) refresh(); }, 3000);
+  </script>
+</body>
+</html>

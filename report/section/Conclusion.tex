@@ -2,16 +2,45 @@
 \chapter{CONCLUSION AND FUTURE WORK}
 
 \section{Achieved Results}
-\guidance{Summarize the features completed against those proposed in Section
-1.4 (a table may be used: Feature -- Status Completed/Partial/Not implemented).}
-\placeholder{[Content]}
+\begin{table}[htbp]
+\centering\small
+\caption{Feature implementation status}\label{tab:achieved-features}
+\begin{tabularx}{\textwidth}{|c|X|c|}\hline
+\rowcolor{tableheader}\color{white}\bfseries Feature & \color{white}\bfseries Result supported by source & \color{white}\bfseries Status \\\hline
+F01 & DHT11 acquisition and periodic state reporting & Implemented \\\hline
+F02 & Fan/vent commands, state preservation, confirmation & Implemented \\\hline
+F03 & ESP-NOW STATE, COMMAND and ACK protocol & Implemented \\\hline
+F04 & S3 local page and HTTP state/command API & Implemented \\\hline
+F05 & Python polling, validation, SQLite outbox, MQTT RPC bridge & Implemented in source; hardware/cloud execution not evidenced \\\hline
+F06 & Gateway browser UI and local API & Implemented in source \\\hline
+F07 & Core IoT gateway protocol integration & Implemented in source; tenant setup not evidenced \\\hline
+F08 & S3 local manual control independent of laptop/cloud & Implemented by architecture \\\hline
+\end{tabularx}
+\end{table}
+
+The source forms a coherent edge-to-cloud implementation: sensor/actuator
+firmware, ESP-NOW communication, on-device local access, and a Python gateway
+with persistent telemetry queuing and optional MQTT integration. Runtime
+performance and actual cloud platform configuration still require evidence.
 
 \section{Limitations}
-\guidance{Honestly present the limitations in terms of technique, test scale
-and stability.}
-\placeholder{[Content]}
+The sensor is a DHT11 and no calibration is documented. It reports no physical
+fan speed or vent position, so actuator state is commanded/confirmed software
+state. There is no local autonomous threshold action if the cloud is lost,
+and a sensor failure retains the last valid reading without a dedicated safe
+state. The local S3 API has no authentication. The gateway depends on Wi-Fi
+reachability to the S3 and does not switch networks automatically. The small
+single-node architecture has no reported range, reliability, environmental,
+or endurance measurements. Core IoT dashboard/rule/alert configuration is
+not exported in the repository; AI, OTA, and advanced features are absent.
 
 \section{Future Work}
-\guidance{Propose feasible, specific directions for further development (e.g.,
-adding battery power, scaling up the number of nodes, field deployment).}
-\placeholder{[Content]}
+Future work should first record repeated sensor-to-page and command-to-actuator
+latencies, packet delivery, gateway recovery, and outage behavior with
+timestamped logs. Calibrating or replacing the sensor with a more accurate
+device, adding sensor-failure policy and mechanical limit feedback, and
+protecting local commands with authentication would improve reliability.
+Additional work can export and document the Core IoT dashboard and Rule Chain,
+validate threshold settings for a specific crop and enclosure, and test the
+system over longer periods. Scaling to multiple nodes, adding battery/solar
+power, and evaluating predictive control are later extensions.

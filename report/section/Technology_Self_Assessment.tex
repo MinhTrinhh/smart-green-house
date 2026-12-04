@@ -3,92 +3,46 @@
 \frontheading{TECHNOLOGY ELEMENT SELF-ASSESSMENT TABLE}
 \addcontentsline{toc}{chapter}{TECHNOLOGY ELEMENT SELF-ASSESSMENT TABLE}
 
-\guidance{Mark the elements your group has implemented, stating the report section
-where each is presented and the evidence (timestamp in the demo video, images, or
-source-code links). The lecturer grades based on this table; elements without
-evidence will not earn points.\par
-Technology score: maximum 8 points; advanced feature score: maximum 1 point.}
+\textit{Assessment is based on checked-in source. Video timestamps, photographs,
+and tenant screenshots were not supplied and must be added if available.}
 
 \textbf{Table A. Technology elements (maximum 8 points)}
-\begingroup
-\fontsize{10}{12}\selectfont
-\setlength{\tabcolsep}{2pt}
-\begin{xltabular}{\textwidth}{|C{0.05\textwidth}|X|C{0.05\textwidth}|C{0.07\textwidth}|p{0.15\textwidth}|p{0.15\textwidth}|}
-  \hline
-  \rowcolor{tableheader}\color{white}\bfseries ID &
-  \color{white}\bfseries Technology element & \color{white}\bfseries Pts &
-  \color{white}\bfseries Done? & \color{white}\bfseries Report section &
-  \color{white}\bfseries Evidence \\
-  \hline
-  \rowcolor{tablegroup}\multicolumn{6}{|l|}{\color{chapterteal}\bfseries Group 1 -- Sensors} \\
-  \hline
-  T01 & Sensor using the I2C interface on Tasmota & 0.5 & Yes/No & [Section x.y] & [video / image link] \\
-  \hline
-  T02 & Sensor using the Modbus RS485 interface & 1.0 & Yes/No & [Section x.y] & [video / image link] \\
-  \hline
-  T03 & Sensor connected to another device via BLE & 1.5 & Yes/No & [Section x.y] & [video / image link] \\
-  \hline
-  \rowcolor{tablegroup}\multicolumn{6}{|l|}{\color{chapterteal}\bfseries Group 2 -- On-device Artificial Intelligence (TinyML)} \\
-  \hline
-  T04 & Information inferred by AI (TinyML running on the device) & 1.0 & Yes/No & [Section x.y] & [video / image link] \\
-  \hline
-  T05 & Tooling for data collection, training and exporting a TinyML model & 1.0 & Yes/No & [Section x.y] & [video / image link] \\
-  \hline
-  \rowcolor{tablegroup}\multicolumn{6}{|l|}{\color{chapterteal}\bfseries Group 3 -- Local Communication and Interfaces} \\
-  \hline
-  T06 & Wireless communication using ESP-NOW & 1.5 & Yes/No & [Section x.y] & [video / image link] \\
-  \hline
-  T07 & On-device web server (self-implemented -- local display and control) & 1.0 & Yes/No & [Section x.y] & [video / image link] \\
-  \hline
-  \rowcolor{tablegroup}\multicolumn{6}{|l|}{\color{chapterteal}\bfseries Group 4 -- Local IoT Gateway} \\
-  \hline
-  T08 & IoT Gateway on a PC/Raspberry Pi: aggregation, CoreIOT upload, command distribution & 1.0 & Yes/No & [Section x.y] & [video / image link] \\
-  \hline
-  T09 & AI function on the local IoT Gateway to analyze data and detect events & 1.0 & Yes/No & [Section x.y] & [video / image link] \\
-  \hline
-  T10 & Monitoring and control interface on the local IoT Gateway & 1.0 & Yes/No & [Section x.y] & [video / image link] \\
-  \hline
-  \rowcolor{tablegroup}\multicolumn{6}{|l|}{\color{chapterteal}\bfseries Group 5 -- CoreIOT Platform} \\
-  \hline
-  T11 & Templates, dashboards, and remote monitoring/control & 1.0 & Yes/No & [Section x.y] & [video / image link] \\
-  \hline
-  T12 & RuleChain for smart features & 1.0 & Yes/No & [Section x.y] & [video / image link] \\
-  \hline
-  T13 & Alert notifications when data exceeds a threshold & 0.5 & Yes/No & [Section x.y] & [video / image link] \\
-  \hline
-  T14 & OTA firmware updates for devices & 2.0 & Yes/No & [Section x.y] & [video / image link] \\
-  \hline
-  T15 & IoT Gateway on CoreIOT synchronized with the local IoT Gateway & 2.0 & Yes/No & [Section x.y] & [video / image link] \\
-  \hline
-\end{xltabular}
-\endgroup
+\begingroup\fontsize{9}{11}\selectfont\setlength{\tabcolsep}{2pt}
+\begin{xltabular}{\textwidth}{|c|X|c|c|p{0.14\textwidth}|p{0.17\textwidth}|}\hline
+\rowcolor{tableheader}\color{white}\bfseries ID & \color{white}\bfseries Element & \color{white}\bfseries Pts & \color{white}\bfseries Done? & \color{white}\bfseries Section & \color{white}\bfseries Evidence \\\hline
+\rowcolor{tablegroup}\multicolumn{6}{|l|}{Group 1 -- Sensors}\\\hline
+T01 & I2C sensor on Tasmota & 0.5 & No & -- & Not used \\\hline
+T02 & Modbus RS485 sensor & 1.0 & No & -- & Not used \\\hline
+T03 & Sensor connected via BLE & 1.5 & No & -- & Not used \\\hline
+\rowcolor{tablegroup}\multicolumn{6}{|l|}{Group 2 -- On-device AI}\\\hline
+T04 & TinyML inference on device & 1.0 & No & 3.5 & No model in source \\\hline
+T05 & TinyML training/export tools & 1.0 & No & 3.5 & No pipeline in source \\\hline
+\rowcolor{tablegroup}\multicolumn{6}{|l|}{Group 3 -- Local communication and interfaces}\\\hline
+T06 & ESP-NOW communication & 1.5 & Yes & 3.3 & Firmware files; add demo evidence \\\hline
+T07 & Self-implemented on-device web server & 1.0 & Yes & 3.2.2 & Firmware files; add screenshot \\\hline
+\rowcolor{tablegroup}\multicolumn{6}{|l|}{Group 4 -- Local IoT gateway}\\\hline
+T08 & PC gateway aggregation/command distribution & 1.0 & Yes & 3.4 & Gateway source; add runtime evidence \\\hline
+T09 & AI function on gateway & 1.0 & No & 3.5 & No AI code in source \\\hline
+T10 & Gateway monitoring/control UI & 1.0 & Yes & 3.4 & Static UI/API source \\\hline
+\rowcolor{tablegroup}\multicolumn{6}{|l|}{Group 5 -- Core IoT}\\\hline
+T11 & Templates, dashboard, remote monitoring/control & 1.0 & Partial & 3.6.1 & MQTT bridge code only; tenant evidence needed \\\hline
+T12 & Rule Chain & 1.0 & No evidence & 3.6.2 & No export/configuration supplied \\\hline
+T13 & Threshold notifications & 0.5 & No evidence & 3.6.2 & No configuration supplied \\\hline
+T14 & OTA firmware update & 2.0 & No & 3.6.3 & No OTA implementation \\\hline
+T15 & Core IoT gateway synchronized with local gateway & 2.0 & Partial & 3.4 & Protocol implementation; tenant/runtime evidence needed \\\hline
+\end{xltabular}\endgroup
 
 \textbf{Table B. Advanced features (maximum 1 point)}
-\begingroup
-\fontsize{10}{12}\selectfont
-\setlength{\tabcolsep}{2pt}
-\begin{xltabular}{\textwidth}{|C{0.05\textwidth}|X|C{0.05\textwidth}|C{0.07\textwidth}|p{0.15\textwidth}|p{0.15\textwidth}|}
-  \hline
-  \rowcolor{tableheader}\color{white}\bfseries ID &
-  \color{white}\bfseries Advanced feature & \color{white}\bfseries Pts &
-  \color{white}\bfseries Done? & \color{white}\bfseries Report section &
-  \color{white}\bfseries Evidence \\
-  \hline
-  N01 & Virtual assistant -- LLM & 1.0 & Yes/No & [Section x.y] & [link] \\
-  \hline
-  N02 & Voice -- Audio & 1.0 & Yes/No & [Section x.y] & [link] \\
-  \hline
-  N03 & LVGL-based display & 1.0 & Yes/No & [Section x.y] & [link] \\
-  \hline
-  N04 & AI running on the device GPU & 1.0 & Yes/No & [Section x.y] & [link] \\
-  \hline
-  N05 & Custom-designed mobile app & 1.0 & Yes/No & [Section x.y] & [link] \\
-  \hline
-  N06 & Custom-designed dashboard able to detect and record events & 1.0 & Yes/No & [Section x.y] & [link] \\
-  \hline
-  N07 & Self-deployed ThingsBoard on a local machine & 1.0 & Yes/No & [Section x.y] & [link] \\
-  \hline
-\end{xltabular}
-\endgroup
+\begingroup\fontsize{9}{11}\selectfont\setlength{\tabcolsep}{2pt}
+\begin{xltabular}{\textwidth}{|c|X|c|c|p{0.14\textwidth}|p{0.17\textwidth}|}\hline
+\rowcolor{tableheader}\color{white}\bfseries ID & \color{white}\bfseries Feature & \color{white}\bfseries Pts & \color{white}\bfseries Done? & \color{white}\bfseries Section & \color{white}\bfseries Evidence \\\hline
+N01 & Virtual assistant / LLM & 1.0 & No & 3.7 & Not implemented \\\hline
+N02 & Voice / audio & 1.0 & No & 3.7 & Not implemented \\\hline
+N03 & LVGL display & 1.0 & No & 3.7 & Not implemented \\\hline
+N04 & AI on device GPU & 1.0 & No & 3.7 & Not implemented \\\hline
+N05 & Custom mobile app & 1.0 & No & 3.7 & Not implemented \\\hline
+N06 & Custom dashboard detecting/recording events & 1.0 & No & 3.7 & Not implemented \\\hline
+N07 & Self-hosted ThingsBoard & 1.0 & No & 3.7 & Not implemented \\\hline
+\end{xltabular}\endgroup
 
-\noindent\textbf{Total self-assessed score:} Technology: [ ]/8 -- Advanced: [ ]/1
+\noindent\textbf{Self-assessment:} verified technology evidence in source: T06, T07, T08, T10 (4.5 points by listed weights). T11 and T15 are partial pending proof of platform configuration and operation. Advanced features: 0/1 claimed.

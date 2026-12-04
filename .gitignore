@@ -17,10 +17,10 @@ Desktop.ini
 .idea/
 .history/
 .fleet/
-.vscode/.browse.c_cpp.db*
-.vscode/c_cpp_properties.json
-.vscode/launch.json
-.vscode/ipch/
+**/.vscode/.browse.c_cpp.db*
+**/.vscode/c_cpp_properties.json
+**/.vscode/launch.json
+**/.vscode/ipch/
 
 # PlatformIO build products and caches
 .pio/
@@ -31,6 +31,12 @@ Desktop.ini
 .cache/
 compile_commands.json
 
+# Python gateway environment and local history
+.venv/
+__pycache__/
+*.py[cod]
+/local-gateway/data/
+
 # Local environment and device credentials
 .env
 .env.*
@@ -40,6 +46,7 @@ compile_commands.json
 **/src/secrets.h
 **/include/credentials.h
 **/src/credentials.h
+**/include/config.h
 
 # LaTeX build products (report sources and graphics remain tracked)
 /report/tmp/
