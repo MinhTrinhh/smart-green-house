@@ -2,57 +2,49 @@
 \chapter{SOURCE CODE USER GUIDE}
 
 \section{Repository Link and Directory Structure}
-The repository URL and public demo URL were not supplied in the project files.
-The current source layout is:
-\begin{lstlisting}
-LargeAssignment/
-|-- esp-devkit/       # DevKit PlatformIO firmware
-|-- esp-s3/           # S3 PlatformIO firmware and local web page
-|-- local-gateway/    # Python gateway, UI, SQLite and MQTT adapter
-|-- doc/              # Course announcement and report template
-|-- report/           # This LaTeX report
-|-- README.md         # Wiring, pairing and operating instructions
-\end{lstlisting}
+Source code repository: \url{https://github.com/MinhTrinhh/smart-green-house}.
+The main folders are:
+\begin{itemize}
+  \item \texttt{esp-devkit/}: ESP32 DevKit firmware.
+  \item \texttt{esp-s3/}: ESP32-S3 firmware and local webpage.
+  \item \texttt{local-gateway/}: Python gateway, browser UI, SQLite storage, and MQTT bridge.
+  \item \texttt{report/}: LaTeX report and figures.
+  \item \texttt{README.md}: Wiring, pairing, and operating instructions.
+\end{itemize}
 
 \section{Environment Requirements}
-Hardware: ESP32 DevKit; ESP32-S3 N16R8; DHT11; relay or motor driver and
-low-voltage DC fan; servo and vent linkage; USB cables; and a laptop. PlatformIO
-Core/CLI and a compatible ESP32 Arduino platform are required for firmware.
-Python 3.10 or newer is required for the gateway. Exact versions of PlatformIO
-Core and the ESP32 platform are not pinned in the supplied documentation.
-Python dependencies are pinned in \texttt{local-gateway/requirements.txt}:
-FastAPI, Uvicorn, Paho MQTT, and python-dotenv. Firmware dependencies are
-declared by each PlatformIO project.
+Prepare the following before installation:
+\begin{itemize}
+  \item ESP32 DevKit, ESP32-S3 N16R8, DHT11, relay or motor driver, low-voltage fan, and servo.
+  \item USB cables and a computer with PlatformIO Core/CLI.
+  \item Python 3.10 or newer for the laptop gateway.
+  \item Optional: Core IoT gateway token and a configured virtual device for MQTT integration.
+\end{itemize}
+Gateway Python packages are listed in \texttt{local-gateway/requirements.txt}.
+Firmware libraries are declared in the PlatformIO project files.
 
 \section{Installation and Configuration}
-Clone the project and create private \texttt{config.h} files at
-\texttt{esp-devkit/include/config.h} and \texttt{esp-s3/include/config.h}
-using the macros referenced by the firmware. Set the GPIO pins, fan polarity,
-closed servo angle, SoftAP SSID/password, optional router SSID/password,
-ESP-NOW channel, and peer MAC addresses. Keep both boards on the same channel.
-For pairing, first flash with zero peer addresses, read the DevKit STA MAC and
-S3 SoftAP MAC from serial output at 115200 baud, enter each MAC in the other
-board's configuration, and flash again. Never commit private configuration or
-credentials.
-
-Create the gateway environment and install its dependencies:
+\begin{enumerate}
+  \item Create private configuration headers at
+  \texttt{esp-devkit/include/config.h} and \texttt{esp-s3/include/config.h}.
+  \item Set GPIO pins, fan polarity, servo limits, SoftAP credentials, optional router credentials, and a shared ESP-NOW channel.
+  \item Initially flash both boards with zero peer MAC addresses. Read the DevKit STA MAC and S3 SoftAP MAC from their serial monitors at 115200 baud.
+  \item Enter each board's MAC address in the other board's configuration, then flash both again.
+  \item From the repository root, create the gateway environment and install dependencies:
 \begin{lstlisting}
 cd local-gateway
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 \end{lstlisting}
-Create \texttt{local-gateway/.env} with \texttt{S3\_BASE\_URL},
-\texttt{POLL\_INTERVAL\_SECONDS}, \texttt{COREIOT\_HOST},
-\texttt{COREIOT\_PORT}, \texttt{COREIOT\_TLS},
-\texttt{COREIOT\_GATEWAY\_TOKEN}, and \texttt{COREIOT\_DEVICE\_NAME}.
-Use the S3 router address or \texttt{http://192.168.4.1} when the laptop is
-connected to the S3 SoftAP. Configure a matching virtual device and gateway
-token in Core IoT to enable the MQTT bridge. Dashboard and Rule Chain setup is
-platform-side; no importable configuration is included in this repository.
+  \item Create \texttt{local-gateway/.env}. Set \texttt{S3\_BASE\_URL} and \texttt{POLL\_INTERVAL\_SECONDS}; for Core IoT, also set the host, port, TLS option, gateway token, and device name.
+\end{enumerate}
+Use the S3 router IP for \texttt{S3\_BASE\_URL}, or
+\texttt{http://192.168.4.1} when the laptop is connected to the S3 SoftAP.
+Keep configuration files and credentials private. Core IoT dashboard and Rule
+Chain settings are configured in the platform.
 
 \section{Build, Flash and Run}
-From the repository root, identify the serial ports and build/flash each
-firmware project:
+Build and upload the firmware from the repository root:
 \begin{lstlisting}
 pio run -d esp-devkit
 pio run -d esp-s3
@@ -60,14 +52,16 @@ pio run -d esp-devkit -t upload -p PORT
 pio run -d esp-s3 -t upload -p PORT
 pio device monitor -b 115200 -p PORT
 \end{lstlisting}
-Power the S3 and DevKit, verify peer initialization and periodic valid state
-reception, then open the S3 page at its router IP or \texttt{http://192.168.4.1/}
-while connected to its AP. Check readings and test fan and vent independently.
-Then run the gateway from its directory:
+Replace \texttt{PORT} with the serial port for the board being monitored or
+flashed. Then:
+\begin{itemize}
+  \item Check both serial monitors for ESP-NOW peer initialization and valid state reception.
+  \item Open the S3 webpage using its router IP, or \texttt{http://192.168.4.1/} while connected to its SoftAP.
+  \item Confirm sensor readings, then try the fan and vent controls separately.
+  \item Start the gateway from \texttt{local-gateway/}:
 \begin{lstlisting}
 .venv/bin/python gateway.py
 \end{lstlisting}
-Open \texttt{http://127.0.0.1:8000/}. Verify device status, history, and local
-commands. To test the Core IoT bridge, configure a real gateway token and
-virtual device name, then verify telemetry and RPC in the platform. With
-\texttt{S3\_BASE\_URL=mock}, only simulated gateway behavior is exercised.
+  \item Open \texttt{http://127.0.0.1:8000/} to view state, history, and controls.
+  \item For cloud operation, verify telemetry and RPC using the configured Core IoT virtual device. With \texttt{S3\_BASE\_URL=mock}, the gateway uses simulated readings.
+\end{itemize}

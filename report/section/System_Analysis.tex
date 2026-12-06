@@ -13,18 +13,32 @@ DevKit itself has no cloud connection.
 
 \begin{figure}[htbp]
   \centering
-  \begin{tikzpicture}[node distance=1.45cm and 2.0cm,box/.style={draw=chapterteal,rounded corners,fill=tablegroup,align=center,text width=3.1cm,minimum height=0.9cm},link/.style={<->,>=latex,thick,draw=chapterteal}]
-    \node[box] (dev) {ESP32 DevKit\\DHT11 + fan + servo};
-    \node[box,right=of dev] (s3) {ESP32-S3\\Local page + HTTP API};
-    \node[box,right=of s3] (gw) {Laptop gateway\\FastAPI + SQLite};
-    \node[box,above=of gw] (cloud) {Core IoT\\Virtual device / MQTT};
-    \node[box,below=of gw] (user) {Local browser\\Gateway UI};
-    \draw[link] (dev)--node[above,align=center]{ESP-NOW\\STATE / COMMAND / ACK}(s3);
-    \draw[link] (s3)--node[above,align=center]{Wi-Fi HTTP\\poll / command}(gw);
-    \draw[link] (gw)--node[right,align=center]{MQTT\\telemetry / RPC}(cloud);
-    \draw[link] (gw)--node[right,align=center]{HTTP\\monitor / control}(user);
+  \begin{tikzpicture}[
+    node distance=0.85cm,
+    box/.style={draw=chapterteal,rounded corners,fill=tablegroup,align=center,
+      text width=2.75cm,minimum height=1.15cm,font=\small},
+    link/.style={<->,>=latex,thick,draw=chapterteal}
+  ]
+    \node[box] (cloud) {Core IoT\\Virtual device};
+    \node[box,right=of cloud] (gw) {Laptop gateway\\FastAPI + SQLite};
+    \node[box,right=of gw] (s3) {ESP32-S3\\Local page + HTTP API};
+    \node[box,right=of s3] (dev) {ESP32 DevKit\\DHT11 + fan + servo};
+    \node[box,below=1.8cm of gw] (user) {Local browser\\Gateway UI};
+
+    \draw[link] (cloud.east)--
+      node[midway,above=1.1cm,align=center,font=\footnotesize,fill=white,inner sep=1pt]
+      {MQTT\\telemetry / RPC}(gw.west);
+    \draw[link] (gw.east)--
+      node[midway,above=1.1cm,align=center,font=\footnotesize,fill=white,inner sep=1pt]
+      {HTTP\\poll / command}(s3.west);
+    \draw[link] (s3.east)--
+      node[midway,above=1.1cm,align=center,font=\footnotesize,fill=white,inner sep=1pt]
+      {ESP-NOW\\state / command / ACK}(dev.west);
+    \draw[link] (gw.south)--
+      node[midway,right=4pt,align=left,font=\footnotesize,fill=white,inner sep=1pt]
+      {HTTP\\monitor / control}(user.north);
   \end{tikzpicture}
-  \caption{Data and control paths in the implemented system}
+  \caption{Primary data and command paths in the implemented system}
   \label{fig:overall-architecture}
 \end{figure}
 
@@ -46,55 +60,207 @@ gateway/cloud path is offline.
 
 \section{Feature Layers}
 \subsection{Sensor and Actuator Layer}
-The DHT11 measures air temperature and relative humidity using its digital
-single-wire interface and is polled every 2.5 seconds. This implementation
-does not use I2C or Modbus and therefore does not claim T01 or T02. The sensor
-is attached to the DevKit; placement and calibration data are not recorded.
-The fan control output is GPIO 26 through a relay/driver, and the servo PWM
-signal is GPIO 18. A suitable external supply is required for the loads. A
-DHT11 is inexpensive and simple to wire, but has lower accuracy and slower
-response than higher-grade calibrated sensors; the project contains no
-independent calibration results.
+The greenhouse-side hardware consists of an ESP32 DevKit, an ESP32-S3, a
+DHT11 sensor, a relay, a DC fan motor, and a servo connected to the vent. The
+DevKit reads the sensor and controls the relay and servo. The relay switches
+the fan motor's load power; the ESP32 GPIO only provides the relay's control
+signal. The S3 exchanges data and commands with the DevKit and serves the
+local webpage. The laptop is the host for gateway software that adds history
+and a second user interface; its Core IoT bridge is optional. Neither adds
+greenhouse sensors or actuators.
 
-\subsection{Communication Layer (T06, T07)}
-ESP-NOW provides a short-range local board-to-board link without requiring an
-access point for the DevKit/S3 exchange. Its fixed channel and peer MAC setup
-are documented in the README. A versioned packet carries type, identifier,
-sensor values, validity, and actuator state/command. The S3 also operates a
-Wi-Fi SoftAP and optionally joins a router to serve its HTTP page/API. HTTP
-JSON carries \texttt{temperature\_c}, \texttt{humidity\_pct},
-\texttt{fan\_on}, \texttt{vent\_angle}, and \texttt{sensor\_ok}. BLE is not
-implemented despite being listed in the course announcement.
+The DHT11 is used because one compact, four-pin sensor supplies both
+temperature and relative-humidity readings through a digital data line. Its
+3.3--5.5 V supply range permits use with the DevKit's 3.3 V supply, and its
+single-wire data connection is wired to GPIO 4. The sensor is factory
+calibrated and uses a polymer humidity sensing element [2]. Its specified
+operating ranges are 0--50\,$^\circ$C and 20--90\% RH, with typical accuracy
+of $\pm2\,^{\circ}\mathrm{C}$ and $\pm5\%$ RH and resolution of
+1\,$^\circ$C and 1\% RH [2]. These characteristics suit a basic prototype,
+but the range and accuracy limit its use for precise greenhouse control. The
+code samples it every 2.5 seconds. A failed read sets \texttt{sensor\_ok}
+false and preserves the last valid numeric reading; sensor placement and
+calibration tests are not recorded.
 
-\subsection{IoT Gateway Layer (T08, T10, T15)}
-The gateway runs on a Python 3.10+ laptop. HTTP polling is simpler to inspect
-and debug than a persistent BLE client for this design, at the cost of
-polling delay and dependence on Wi-Fi between laptop and S3. FastAPI serves
-local endpoints and a static UI; SQLite provides history and an unsent
-telemetry outbox. Core IoT connectivity uses MQTT Gateway API topics
-\texttt{v1/gateway/connect}, \texttt{v1/gateway/telemetry}, and
-\texttt{v1/gateway/rpc}. Telemetry uses the gateway payload form
-\texttt{\{device:[\{ts,values\}]\}}. RPC requests contain device, id, and
-data (method/params); replies return success and confirmed state or an error.
-
-\subsection{Artificial Intelligence Layer}
-There is no AI function, training pipeline, or model. Deterministic actuator
-commands are sent by local users or configured Core IoT automation. T04, T05,
-T09, and N04 are not claimed.
-
-\subsection{Application Layer and Core IoT}
-The source provides the MQTT gateway adapter and RPC routing. It does not
-include cloud dashboard/template exports, Rule Chain exports, alert
-configuration, or OTA support. T11--T13 describe possible platform
-configuration and must be evidenced in the tenant before being claimed as
-completed. T14 is not implemented. No N01--N07 feature is present.
-
-\section{Feature -- Technology Element Mapping}
 \begin{table}[htbp]
 \centering\small
-\caption{Implemented feature to technology mapping}\label{tab:technology-mapping}
-\begin{tabularx}{\textwidth}{|c|X|c|X|}\hline
-\rowcolor{tableheader}\color{white}\bfseries Feature & \color{white}\bfseries Implementation & \color{white}\bfseries Element & \color{white}\bfseries Component \\\hline
+\caption{Components and connections in the greenhouse-side system}
+\label{tab:sensor-actuator-implementation}
+\begin{tabularx}{\textwidth}{|p{0.21\textwidth}|p{0.22\textwidth}|X|}\hline
+\rowcolor{tableheader}\color{white}\bfseries Component & \color{white}\bfseries Connection & \color{white}\bfseries Role in this system \\\hline
+ESP32 DevKit & GPIO 4, 26, and 18 & Reads the DHT11 and controls the fan relay and vent servo. \\\hline
+ESP32-S3 & ESP-NOW; Wi-Fi & Receives device state and commands; serves the local webpage and HTTP API. \\\hline
+DHT11 & Data: GPIO 4 & Measures temperature and relative humidity; sampled every 2.5 seconds. \\\hline
+Relay / motor driver & Control input: GPIO 26 & Switches power to the fan motor; the GPIO is a logic signal, not the motor supply. \\\hline
+DC motor (fan) & Switched load power & Moves air when energized through the relay/driver. \\\hline
+Servo and vent linkage & Signal: GPIO 18 & 50 Hz PWM, 500--2400 $\mu$s pulse range; positions the vent from 0 to 90 degrees (0 degrees is configured as closed). \\\hline
+\end{tabularx}
+\end{table}
+Fan and servo requests are processed by separate FreeRTOS tasks. The fan
+driver and servo functions report whether an output request was applied; the
+control task updates the reported state only after successful application.
+The fan/servo loads require suitable external power and driver circuitry.
+The firmware contains no temperature threshold or autonomous climate-control
+rule.
+
+\subsection{Communication Layer (T06, T07)}
+The DevKit and S3 exchange a packed binary C structure over ESP-NOW. Both
+firmware projects define the same protocol constants and structure in
+\texttt{greenhouse\_protocol.h}. The receiver requires an exact 24-byte
+packet from the configured peer MAC and checks the magic value, version, and
+message type before processing it. The link uses Wi-Fi channel 6; the S3
+starts a SoftAP and can also join a router, so the router must use the same
+channel for the ESP-NOW peer link to remain available.
+
+\begin{table}[htbp]
+\centering\small
+\caption{ESP-NOW packet layout implemented by both boards}
+\label{tab:espnow-packet}
+\begin{tabularx}{\textwidth}{|p{0.25\textwidth}|p{0.17\textwidth}|X|}\hline
+\rowcolor{tableheader}\color{white}\bfseries Field & \color{white}\bfseries Type / size & \color{white}\bfseries Meaning \\\hline
+\texttt{magic} & \texttt{uint32\_t} (4 B) & Protocol marker \texttt{0x47524831} (ASCII ``GRH1''). \\\hline
+\texttt{version} & \texttt{uint8\_t} (1 B) & Protocol version; currently 1. \\\hline
+\texttt{type} & \texttt{uint8\_t} (1 B) & Message kind: STATE=1, COMMAND=2, ACK=3. \\\hline
+\texttt{id} & \texttt{uint32\_t} (4 B) & Command identifier echoed in its acknowledgement; 0 is used for periodic state. \\\hline
+\texttt{temperature\_c} & \texttt{float} (4 B) & Latest temperature in degrees Celsius. \\\hline
+\texttt{humidity\_pct} & \texttt{float} (4 B) & Latest relative humidity in percent. \\\hline
+\texttt{fan\_on} & \texttt{uint8\_t} (1 B) & Confirmed fan state, encoded as 0 or 1. \\\hline
+\texttt{vent\_angle} & \texttt{uint8\_t} (1 B) & Confirmed vent servo angle, 0--90 degrees. \\\hline
+\texttt{sensor\_ok} & \texttt{uint8\_t} (1 B) & Whether the latest sensor read succeeded. \\\hline
+\texttt{reading\_available} & \texttt{uint8\_t} (1 B) & Whether at least one valid sensor reading has been received. \\\hline
+\texttt{operation} & \texttt{uint8\_t} (1 B) & Command operation: \texttt{SET\_FAN}=1 or \texttt{SET\_VENT}=2. \\\hline
+\texttt{value} & \texttt{uint8\_t} (1 B) & Requested fan value (0/1) or vent angle (0--90), selected by \texttt{operation}. \\\hline
+\multicolumn{3}{|r|}{Total packed size: 24 bytes.} \\\hline
+\end{tabularx}
+\end{table}
+
+The DevKit sends state after sensor reads and also sends a two-second
+heartbeat. A COMMAND is range-checked before actuation, and an ACK carries
+the command ID and confirmed state. The S3 retries a command up to three
+times, waiting 600 ms between attempts; duplicate IDs are acknowledged
+without repeating the operation. Separately, the S3 exposes an HTTP/JSON
+interface: \texttt{GET /api/state} returns the latest readings and actuator
+state, while \texttt{POST /api/commands} accepts \texttt{setFan} with a
+Boolean \texttt{on} parameter or \texttt{setVent} with an integer
+\texttt{angle} from 0 to 90. The S3 API rejects stale state and unconfirmed
+commands rather than reporting them as successful. BLE is not implemented.
+
+\subsection{IoT Gateway Layer (T08, T10, T15)}
+The Python laptop gateway polls the S3 \texttt{/api/state} endpoint at a
+five-second default interval. It validates types and ranges, timestamps each
+accepted snapshot in milliseconds, and stores it in a SQLite \texttt{readings}
+table. Unuploaded records form a durable telemetry outbox. FastAPI serves a
+local browser UI and endpoints for current state, history, health, and
+commands. Commands are checked for valid method and parameters before the
+gateway forwards them to the S3, and the gateway records only the confirmed
+state returned by the device.
+
+When a Core IoT gateway token is configured, the Python service connects by
+MQTT, registers the virtual device on \texttt{v1/gateway/connect}, and
+publishes queued records on \texttt{v1/gateway/telemetry}. The telemetry JSON
+shape is \texttt{\{device:[\{ts,values\}]\}}, where \texttt{ts} is the
+stored timestamp and \texttt{values} contains the sensor and actuator fields.
+The service subscribes to \texttt{v1/gateway/rpc}; each incoming request
+identifies a device and carries a command ID plus method/parameters. The
+gateway routes the command through the S3 to the DevKit and publishes a
+success with confirmed state or an error response. If no token is set, the
+cloud bridge is not started.
+
+\subsection{Application Layer and Core IoT}
+The laptop connects to Core IoT using the MQTT Gateway API and one gateway
+credential [5]. Downstream devices are identified by name in gateway messages,
+so each device does not need its own MQTT connection to the Internet. This
+consolidates broker connections; the amount of telemetry still depends on
+how many devices report and how often. The current source configures one
+downstream name (\texttt{GreenHouse\_1}) and polls one S3 endpoint. Supporting
+many devices would require extending the current polling and state handling
+to manage multiple downstream devices.
+
+On Core IoT, the dashboard is designed from device templates and switch
+widgets. Shared attributes provide the operating mode and thresholds used by
+the Rule Chain:
+\begin{itemize}
+  \item \texttt{mode}: \texttt{AUTO} selects threshold-based Rule Chain behavior; \texttt{MANUAL} selects user-initiated control.
+  \item \texttt{t1}, \texttt{t2}: temperature thresholds read by the Rule Chain.
+  \item \texttt{h1}, \texttt{h2}: relative-humidity thresholds read by the Rule Chain.
+\end{itemize}
+In \texttt{AUTO} mode, the Rule Chain evaluates telemetry against the shared
+thresholds and can send fan or vent commands. In \texttt{MANUAL} mode, the
+dashboard switches send commands through RPC. These operating rules are
+configured in Core IoT; the firmware itself only validates and applies the
+requested fan/vent settings.
+
+The gateway publishes telemetry on \texttt{v1/gateway/telemetry}. The
+following example shows the JSON structure for one downstream device; the
+timestamp is in milliseconds and \texttt{values} contains the confirmed
+sensor and actuator state:
+\begin{quote}\small
+\begin{verbatim}
+{
+  "GreenHouse_1": [{
+    "ts": 1730000000000,
+    "values": {
+      "temperature_c": 28.4,
+      "humidity_pct": 64.0,
+      "fan_on": true,
+      "vent_angle": 45,
+      "sensor_ok": true
+    }
+  }]
+}
+\end{verbatim}
+\end{quote}
+
+Core IoT sends a gateway RPC request on \texttt{v1/gateway/rpc}. The gateway
+uses the device name and request ID, then routes the method and parameters
+through the S3 to the DevKit. Supported methods in this implementation are
+\texttt{setFan} with a Boolean \texttt{on} value, and \texttt{setVent} with
+an integer \texttt{angle} from 0 to 90 degrees. For example:
+\begin{quote}\small
+\begin{verbatim}
+{
+  "device": "GreenHouse_1",
+  "data": {
+    "id": 17,
+    "method": "setFan",
+    "params": {"on": true}
+  }
+}
+\end{verbatim}
+\end{quote}
+After the DevKit acknowledges the command, the gateway publishes a reply on
+the same RPC topic with the request ID and confirmed state. If the command
+fails or times out, the reply contains an error instead:
+\begin{quote}\small
+\begin{verbatim}
+{
+  "device": "GreenHouse_1",
+  "id": 17,
+  "data": {
+    "success": true,
+    "state": {
+      "temperature_c": 28.4,
+      "humidity_pct": 64.0,
+      "fan_on": true,
+      "vent_angle": 45,
+      "sensor_ok": true
+    }
+  }
+}
+\end{verbatim}
+\end{quote}
+The S3/DevKit command acknowledgement confirms actuator state, while the
+gateway continues to publish sensor and actuator readings as telemetry. The
+MQTT gateway connection starts only when a Core IoT gateway token is
+configured. The dashboard and Rule Chain are tenant-side configuration; OTA
+and the N01--N07 advanced features are not implemented.
+
+\clearpage
+\section{Feature -- Technology Element Mapping}
+\begin{center}\small
+\captionof{table}{Implemented feature to technology mapping}\label{tab:technology-mapping}
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{0.07\textwidth}|X|>{\centering\arraybackslash}p{0.13\textwidth}|X|}\hline
+\rowcolor{tableheader}\color{white}\bfseries\shortstack{Feature\\ID} & \color{white}\bfseries Implementation & \color{white}\bfseries Element & \color{white}\bfseries Component \\\hline
 F01 & Sample DHT11 and publish current values & -- & DevKit \\\hline
 F02 & Apply independent fan/vent commands & -- & DevKit; commands originate locally/cloud \\\hline
 F03 & State and command/ACK transport & T06 & DevKit $\leftrightarrow$ S3 \\\hline
@@ -104,13 +270,21 @@ F06 & Local history, health and control UI & T10 & Laptop gateway \\\hline
 F07 & Remote telemetry/RPC bridge contract & T15 & Gateway and Core IoT MQTT API \\\hline
 F08 & Local control available without cloud & T07 & S3 \\\hline
 \end{tabularx}
-\end{table}
+\end{center}
 
+\clearpage
 \section{New Technologies}
-The implementation uses FreeRTOS task queues, HTTP/JSON, FastAPI, SQLite, and
-MQTT as supporting components. These are used for task separation, the S3
-control API, local persistence, and cloud synchronization respectively. No
-additional long-range radio, AI framework, or custom cloud service is used.
+\begin{center}\small
+\captionof{table}{Supporting technologies used in the implementation}\label{tab:new-technologies}
+\begin{tabularx}{\textwidth}{|p{0.22\textwidth}|X|p{0.28\textwidth}|}\hline
+\rowcolor{tableheader}\color{white}\bfseries Technology & \color{white}\bfseries Use in the implementation & \color{white}\bfseries System component \\\hline
+FreeRTOS task queues & Separate device tasks and pass sensor readings and control commands between them & ESP32 DevKit \\\hline
+HTTP/JSON & Provide the local control and status API & ESP32-S3 \\\hline
+FastAPI & Serve the gateway API and browser interface & Laptop gateway \\\hline
+SQLite & Persist local telemetry and gateway state & Laptop gateway \\\hline
+% MQTT & Synchronize telemetry and remote procedure calls with Core IoT & Laptop gateway and Core IoT \\\hline
+\end{tabularx}
+\end{center}
 
 \section{Hardware List}
 \begin{table}[htbp]
@@ -118,11 +292,12 @@ additional long-range radio, AI framework, or custom cloud service is used.
 \caption{Hardware list}\label{tab:hardware-list}
 \begin{tabularx}{\textwidth}{|c|p{0.25\textwidth}|p{0.21\textwidth}|c|X|}\hline
 \rowcolor{tableheader}\color{white}\bfseries No. & \color{white}\bfseries Component & \color{white}\bfseries Interface & \color{white}\bfseries Qty. & \color{white}\bfseries Role \\\hline
-1 & ESP32 DevKit & GPIO, PWM, ESP-NOW & 1 & Sensor acquisition and actuator control \\\hline
-2 & ESP32-S3 N16R8 & Wi-Fi, ESP-NOW & 1 & Local page, API and command bridge \\\hline
+1 & ESP32 DevKit & GPIO, PWM, ESP-NOW & 1 & Reads the DHT11 and controls the fan relay and vent servo \\\hline
+2 & ESP32-S3 N16R8 & Wi-Fi, ESP-NOW & 1 & Local webpage/API and bridge between the DevKit and user interfaces \\\hline
 3 & DHT11 & Digital data line & 1 & Temperature and relative-humidity readings \\\hline
-4 & Relay/driver and low-voltage DC fan & GPIO control, external load power & 1 set & Air circulation/exhaust \\\hline
-5 & Servo and vent linkage & PWM, external supply as required & 1 set & Set vent angle 0--90 degrees \\\hline
-6 & Laptop & Wi-Fi; Internet for cloud link & 1 & Python gateway, SQLite and local UI \\\hline
+4 & Relay / motor driver & GPIO control, external load power & 1 & Switches fan motor power from a logic-level command \\\hline
+5 & Low-voltage DC fan motor & Switched power from relay/driver & 1 & Moves air through the greenhouse \\\hline
+6 & Servo and vent linkage & PWM, external supply as required & 1 set & Positions the vent from 0 to 90 degrees \\\hline
+7 & Laptop (gateway host) & Wi-Fi; Internet for cloud link & 1 & Runs gateway software, SQLite history, and browser UI \\\hline
 \end{tabularx}
 \end{table}

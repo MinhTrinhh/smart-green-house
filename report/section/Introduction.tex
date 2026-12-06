@@ -2,72 +2,105 @@
 \chapter{INTRODUCTION}
 
 \section{Problem Statement}
+
 Temperature and relative humidity affect greenhouse crop development,
-production, and energy use. Ventilation can prevent excessive internal
-temperatures in suitable climates; forced ventilation can also help manage
-high humidity [1]. Manual monitoring and operation require a person to remain
-near the enclosure. A small connected prototype can expose the current
-microclimate and actuator state and allow local operation.
+production, and energy use. Ventilation can help manage high temperatures and
+humidity when appropriate for the greenhouse and local conditions [1]. In a
+manually operated greenhouse, the grower may need to visit the growing area to
+check conditions, inspect equipment, and open or close vents or switch fans.
+Conditions can change between checks, and repeated checks and adjustments add
+to the grower's daily workload. Without timely readings, it can also be harder
+to decide when ventilation is needed. A practical solution should make
+conditions easier to observe and fan and vent operation more convenient, while
+leaving final decisions with the grower.
 
-This project implements a greenhouse monitoring and ventilation prototype
-using a DHT11, an ESP32 DevKit, an ESP32-S3 local interface, and a Python laptop
-gateway. It reports temperature and relative humidity, exposes fan and vent
-state, and accepts independent actuator commands. ESP-NOW joins the two boards;
-the S3 serves a local webpage, while the gateway can persist readings and
-bridge them to Core IoT. The target users are students and small-scale growers
-who need an inexpensive, inspectable demonstration of monitoring and local
-control.
+This project targets small-scale greenhouse growers who need a simple way to
+check temperature and relative humidity and operate ventilation equipment. It
+also serves as a learning prototype for students. The system reads temperature
+and relative humidity with a DHT11, displays the readings through a local
+interface, and allows the fan and vent to be controlled independently. Its
+aim is to make monitoring and operation more convenient; it does not replace
+the grower's judgment or claim to improve crop yield.
 
-The prototype does not claim agronomic optimization. Threshold decisions are
-not embedded in firmware; they require platform-side Core IoT automation
-configuration. Sensor nominal accuracy also constrains climate decisions [2].
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{graphics/demo-photos/quat-thong-gio-cho-nha-kinh.jpg}
+    \par\small Greenhouse ventilation fans
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{graphics/demo-photos/nncnc-copy.jpg}
+    \par\small Greenhouse growing environment
+  \end{minipage}
+  \caption{Illustrative greenhouse images showing the setting and ventilation equipment addressed by this project.}
+  \label{fig:greenhouse-problem-context}
+\end{figure}
 
 \section{Related Solutions}
-Greenhouse climate guidance treats temperature and humidity as interacting
-variables and discusses ventilation as one available climate control [1]. At
-the device-network level, Espressif documents ESP-NOW as a connectionless
-Wi-Fi transport for peer devices [3], and its Arduino Wi-Fi API supports a
-device SoftAP suitable for local browser access [4]. For remote integration,
-the ThingsBoard-compatible Gateway MQTT API supports telemetry for downstream
-devices and RPC routing through a gateway [5]. These building blocks are
-flexible and low cost, but require the project team to assemble application
-logic, persistence, command validation, and platform configuration. This
-project demonstrates that integration at small scale; it does not match a
-commercial controller's validated environmental performance.
+There are several ways to address the monitoring and ventilation task. Manual
+inspection and switching are straightforward, but still depend on the grower
+being present to check conditions and operate equipment. A standalone
+controller could read environmental sensors and switch a fan or vent when
+configured conditions are met; this can reduce routine manual switching, but
+requires suitable sensors and carefully chosen control settings. A connected
+monitoring system can add a local display, recorded readings, and optional
+remote access or automation. These functions can help the grower see current
+conditions and review changes over time, although they depend on correctly
+configured devices and network or cloud services.
+
+This project follows the connected-monitoring approach at prototype scale.
+Greenhouse guidance identifies ventilation as one way to manage climate [1].
+For the device link, ESP-NOW supports communication between the ESP32 boards
+[3], and the ESP32 SoftAP can provide local browser access [4]. A laptop
+gateway can store readings and provide a path to Core IoT; its MQTT Gateway
+API supports device telemetry and remote procedure call routing [5]. The
+firmware provides monitoring and manual fan/vent commands. Automatic
+threshold-based control requires additional platform configuration and is not
+claimed as an implemented firmware feature. The prototype demonstrates how
+these components can be combined; it is not a validated commercial greenhouse
+controller.
 
 \section{Project Objectives}
-The overall objective is to build a low-cost prototype for local climate
-monitoring and independent fan/vent control, with an optional cloud bridge.
-The concrete objectives are to sample the DHT11 every 2.5 seconds; exchange
-state and commands between ESP32 boards over ESP-NOW; provide validated local
-commands from the S3 webpage and laptop UI; poll and persist readings in the
-Python gateway at a five-second default interval; and optionally synchronize
-telemetry and route RPC through Core IoT. Quantitative latency, range, and
-reliability targets are not asserted because the repository contains no
-measurement campaign; Chapter 4 records that evidence gap.
+The overall objective is to develop a low-cost prototype that makes greenhouse
+conditions easier to monitor and fan/vent operation easier to manage. The
+project objectives are to:
+\begin{enumerate}
+  \item Measure greenhouse temperature and relative humidity with a DHT11 at the implemented 2.5-second sampling interval.
+  \item Transmit sensor readings, actuator state, and user commands between the ESP32 DevKit and ESP32-S3 using ESP-NOW.
+  \item Provide a local webpage and gateway interface for viewing readings and controlling the fan and vent independently.
+  \item Poll and store readings in the laptop gateway, with a five-second default polling interval, so users can review current and historical data.
+  \item Support optional Core IoT integration for telemetry and command routing through the gateway.
+\end{enumerate}
+The project evaluates the implemented functions described above. It does not
+set quantitative latency, range, reliability, or crop-yield targets because
+the available project artifacts do not include a measurement campaign.
 
+\clearpage
 \section{Proposed System Features}
 \begin{table}[htbp]
   \centering\small
   \caption{List of system features}\label{tab:system-features}
   \begin{tabularx}{\textwidth}{|c|X|p{0.22\textwidth}|c|}\hline
-    \rowcolor{tableheader}\color{white}\bfseries Code & \color{white}\bfseries Feature description & \color{white}\bfseries Implementing device & \color{white}\bfseries Priority \\\hline
-    F01 & Sample DHT11 temperature and humidity every 2.5 seconds and include latest valid values in state packets. & ESP32 DevKit & Required \\\hline
-    F02 & Apply validated independent fan and vent commands and report confirmed settings. & ESP32 DevKit & Required \\\hline
-    F03 & Exchange state and command/acknowledgement messages. & ESP32 DevKit / S3 & Required \\\hline
-    F04 & Provide local webpage and validated HTTP API for state and manual commands. & ESP32-S3 & Required \\\hline
-    F05 & Poll S3 HTTP API, timestamp and persist state, queue telemetry and route commands. & Laptop gateway & Required \\\hline
-    F06 & Display current state, history, health, and local controls. & Gateway UI & Required \\\hline
-    F07 & Optionally bridge a virtual device using Core IoT Gateway MQTT telemetry and RPC. & Laptop gateway & Extension \\\hline
-    F08 & Keep S3 page manual control available without laptop or cloud. & ESP32-S3 & Required \\\hline
+    \rowcolor{tableheader}\color{white}\bfseries Code & \color{white}\bfseries Feature description & \color{white}\bfseries\shortstack{Implementing\\device} & \color{white}\bfseries Priority \\\hline
+    F01 & Measure temperature and relative humidity with the DHT11 every 2.5 seconds and report the latest valid readings. & ESP32 DevKit & Required \\\hline
+    F02 & Apply validated fan and vent commands independently and report their confirmed states. & ESP32 DevKit & Required \\\hline
+    F03 & Exchange sensor state, actuator state, commands, and acknowledgements between the two boards. & ESP32 DevKit / S3 & Required \\\hline
+    F04 & Provide a local webpage and validated HTTP API for viewing state and issuing manual commands. & ESP32-S3 & Required \\\hline
+    F05 & Poll the S3 API, timestamp and store readings, queue telemetry, and route commands. & Laptop gateway & Required \\\hline
+    F06 & Display current readings, history, gateway health, and local controls. & Laptop gateway & Required \\\hline
+    F07 & Optionally bridge telemetry and remote procedure calls to Core IoT through MQTT. & Laptop gateway / Core IoT & Extension \\\hline
+    F08 & Keep S3 webpage control available when the laptop gateway or cloud is unavailable. & ESP32-S3 & Required \\\hline
   \end{tabularx}
 \end{table}
 
 \section{Scope and Limitations}
-The scope is one DevKit sensor/actuator node, one S3 interface node, one laptop
-gateway, one fan, and one vent servo. Only temperature and relative humidity
-are measured. The gateway supports a local SQLite history/outbox and an
-optional Core IoT MQTT bridge. The firmware does not implement autonomous
+The greenhouse hardware is one ESP32 DevKit, one ESP32-S3, one DHT11, a relay,
+a low-voltage DC fan motor, and a servo-operated vent. Only temperature and
+relative humidity are measured. A laptop can host the gateway software for a
+local SQLite history/outbox and browser UI; its Core IoT MQTT bridge is
+optional. The firmware does not implement autonomous
 threshold control, AI, BLE, OTA, irrigation, lighting, weather sensing, or
 power management. The S3 local API is unauthenticated and intended for a
 trusted local network. The laptop gateway binds to localhost by default.

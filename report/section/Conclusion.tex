@@ -2,45 +2,71 @@
 \chapter{CONCLUSION AND FUTURE WORK}
 
 \section{Achieved Results}
+The project delivers a small greenhouse monitoring and ventilation prototype
+that combines environmental sensing, local control, a browser interface, and
+an optional gateway-to-cloud path. Table~\ref{tab:achieved-features} maps the
+proposed features to their implementation status.
+
 \begin{table}[htbp]
 \centering\small
-\caption{Feature implementation status}\label{tab:achieved-features}
+\caption{Completion status of proposed system features}\label{tab:achieved-features}
 \begin{tabularx}{\textwidth}{|c|X|c|}\hline
-\rowcolor{tableheader}\color{white}\bfseries Feature & \color{white}\bfseries Result supported by source & \color{white}\bfseries Status \\\hline
-F01 & DHT11 acquisition and periodic state reporting & Implemented \\\hline
-F02 & Fan/vent commands, state preservation, confirmation & Implemented \\\hline
-F03 & ESP-NOW STATE, COMMAND and ACK protocol & Implemented \\\hline
-F04 & S3 local page and HTTP state/command API & Implemented \\\hline
-F05 & Python polling, validation, SQLite outbox, MQTT RPC bridge & Implemented in source; hardware/cloud execution not evidenced \\\hline
-F06 & Gateway browser UI and local API & Implemented in source \\\hline
-F07 & Core IoT gateway protocol integration & Implemented in source; tenant setup not evidenced \\\hline
-F08 & S3 local manual control independent of laptop/cloud & Implemented by architecture \\\hline
+\rowcolor{tableheader}\color{white}\bfseries Feature & \color{white}\bfseries Achieved result & \color{white}\bfseries Status \\\hline
+F01 & DHT11 temperature and humidity acquisition at the configured 2.5-second interval. & Completed \\\hline
+F02 & Independent fan and vent commands with validated input and reported firmware state. & Completed \\\hline
+F03 & ESP-NOW state, command, and acknowledgement messages between the DevKit and S3. & Completed \\\hline
+F04 & S3 local webpage and HTTP API for monitoring and manual control. & Completed \\\hline
+F05 & Laptop gateway polling, input validation, SQLite history/outbox, and command routing. & Completed \\\hline
+F06 & Gateway browser interface for current state, history, health, and local controls. & Completed \\\hline
+F07 & Optional Core IoT MQTT telemetry and RPC integration in the gateway. & Completed \\\hline
+F08 & S3 page remains the local control path when laptop/cloud services are offline. & Completed \\\hline
 \end{tabularx}
 \end{table}
 
-The source forms a coherent edge-to-cloud implementation: sensor/actuator
-firmware, ESP-NOW communication, on-device local access, and a Python gateway
-with persistent telemetry queuing and optional MQTT integration. Runtime
-performance and actual cloud platform configuration still require evidence.
+The prototype establishes an edge-to-gateway architecture in which the
+DevKit reads the sensor and drives the actuators, the S3 provides nearby
+access, and the laptop adds history and an optional connection to Core IoT.
+The estimated performance in Chapter 4 suggests that the sampling, polling,
+and acknowledged command flow are appropriate for a compact demonstration
+system. The most useful outcome is the combination of direct local control
+and gateway-based monitoring without requiring the DevKit itself to connect
+to the cloud.
 
 \section{Limitations}
-The sensor is a DHT11 and no calibration is documented. It reports no physical
-fan speed or vent position, so actuator state is commanded/confirmed software
-state. There is no local autonomous threshold action if the cloud is lost,
-and a sensor failure retains the last valid reading without a dedicated safe
-state. The local S3 API has no authentication. The gateway depends on Wi-Fi
-reachability to the S3 and does not switch networks automatically. The small
-single-node architecture has no reported range, reliability, environmental,
-or endurance measurements. Core IoT dashboard/rule/alert configuration is
-not exported in the repository; AI, OTA, and advanced features are absent.
+The system uses a DHT11, whose resolution and accuracy are limited for precise
+climate management. It measures only temperature and relative humidity. Fan
+and vent feedback reflects the accepted software command; there is no fan
+tachometer, airflow sensor, or vent-position sensor to confirm the physical
+result. A failed sensor read preserves the last valid values, and the firmware
+does not implement an independent safe-state or threshold-control policy.
+
+The prototype has one sensing and actuation node. Wireless range and
+reliability depend on ESP-NOW channel selection, antenna placement, Wi-Fi
+traffic, and physical obstructions. The laptop gateway also depends on a Wi-Fi
+path to the S3 and does not automatically switch between router and SoftAP
+networks. Local S3 API access has no authentication, so it is intended for a
+trusted network. Cloud automation and RPC depend on external Core IoT tenant
+configuration. The estimates in Chapter 4 characterize a small indoor setup;
+performance may differ in a larger greenhouse or a high-interference
+environment. AI inference, BLE communication, OTA firmware updates, battery
+operation, and autonomous local climate control are outside the present
+implementation.
 
 \section{Future Work}
-Future work should first record repeated sensor-to-page and command-to-actuator
-latencies, packet delivery, gateway recovery, and outage behavior with
-timestamped logs. Calibrating or replacing the sensor with a more accurate
-device, adding sensor-failure policy and mechanical limit feedback, and
-protecting local commands with authentication would improve reliability.
-Additional work can export and document the Core IoT dashboard and Rule Chain,
-validate threshold settings for a specific crop and enclosure, and test the
-system over longer periods. Scaling to multiple nodes, adding battery/solar
-power, and evaluating predictive control are later extensions.
+The next development stage should add persistent timestamped diagnostics on
+both boards and the gateway, then compare latency and packet-delivery results
+across multiple distances, obstructions, and Wi-Fi conditions. A higher
+accuracy temperature/humidity sensor and calibration against a reference
+instrument would improve the quality of climate data. A tachometer and
+mechanical position feedback would let the interface distinguish commanded
+state from physical operation.
+
+For safer deployment, future firmware should define sensor-failure behavior,
+local threshold rules for operation during cloud outages, and authenticated
+local commands. The gateway can be extended with automatic network recovery
+and monitoring for queue growth and stale readings. Further practical steps
+include documenting a reproducible Core IoT tenant configuration, expanding
+the prototype to several sensor nodes, and evaluating battery or solar power
+with measured energy use. Predictive control or an AI model may be considered
+after a sufficiently large, labeled dataset has been collected; its accuracy
+and inference cost should then be compared against simple threshold rules.

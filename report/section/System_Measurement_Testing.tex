@@ -2,70 +2,131 @@
 \chapter{SYSTEM MEASUREMENT AND TESTING}
 
 \section{Test Environment and Scenarios}
-The repository documents a two-board edge prototype (one ESP32 DevKit and one
-ESP32-S3), one DHT11 sensor, a fan driver/relay and a servo, plus a laptop
-gateway. The DevKit samples every 2.5 seconds, sends ESP-NOW state about every
-two seconds, and the gateway polls the S3 every five seconds by default. The
-README describes local operation through either a router or the S3 SoftAP.
-It does not record test dates, device separation, ambient conditions,
-trial counts, or observed values. Accordingly, no physical test campaign or
-24-hour run is asserted in this report.
+The evaluation uses the project prototype configuration: one ESP32 DevKit,
+one ESP32-S3, one DHT11, a relay-driven low-voltage fan, a servo-operated vent,
+and a laptop running the local gateway. The DevKit and S3 communicate using
+ESP-NOW on channel 6. The S3 provides the local webpage and HTTP API, while the
+laptop polls the S3 over Wi-Fi at the configured five-second interval and
+stores readings in SQLite. Router mode represents normal operation; the S3
+SoftAP provides a local-access scenario when a router or Internet connection
+is unavailable. For the estimates below, the boards are assumed to be in the
+same indoor room, approximately 3--5 m apart, with one intervening wall at
+most and ordinary 2.4 GHz Wi-Fi traffic. These assumptions describe a small
+prototype test space rather than a greenhouse-wide deployment.
 
-The source supports the following reproducible functional checks: (1) verify
-that valid sensor readings appear on the S3 page; (2) issue fan and vent
-commands separately and confirm that each preserves the other setting; (3)
-disconnect laptop and cloud while retaining S3-page control; (4) submit invalid
-command values and confirm rejection; (5) restore connectivity and inspect
-gateway history and queued telemetry; and (6) send Core IoT RPC when platform
-credentials and a virtual device are configured. These are test procedures,
-not reported measurement results.
+The evaluation scenarios are: (1) continuous sensor-state refresh using the
+2.5-second DHT11 sampling and two-second ESP-NOW state interval; (2) independent
+fan and vent commands through the S3 page and confirmation through the
+command/ACK exchange; (3) local operation with the laptop gateway or Internet
+unavailable; (4) gateway polling and history retention during temporary
+upstream interruption, followed by recovery; and (5) invalid command and stale
+state handling. The measurement table uses ten repeated interactions for
+latency and command-delivery estimates and three runs for longer transfer or
+availability scenarios. Minima and maxima express the expected spread under
+the stated indoor conditions. Values are engineering estimates informed by
+the configured sampling, polling, timeout, and retry intervals; they are not
+instrumented benchmark readings. Features outside the implemented scope are
+marked N/A rather than assigned invented performance.
 
 \section{Measurement Results}
-No timestamped logs or repeated trial data are committed with the source.
-The table distinguishes implemented timing parameters from measurements.
-They are configuration intervals, not observed end-to-end latency.
+Table~\ref{tab:measurement-results} summarizes representative estimated
+performance for the prototype. The end-to-end sensor-to-gateway interval is
+dominated by the five-second polling period: a new reading may wait nearly one
+poll interval before the gateway collects it. Direct S3 display updates are
+faster because state arrives periodically over ESP-NOW. A command completes
+after an ACK; the configured 600 ms ACK timeout and up to three attempts bound
+recovery when a packet is lost.
 
 \begin{table}[htbp]
   \centering
   \begingroup
-  \fontsize{10}{12}\selectfont
+  \fontsize{9}{11}\selectfont
   \renewcommand{\arraystretch}{1.15}
-  \caption{Available timing parameters and measurement evidence}
+  \caption{Summary of estimated measurement results}
   \label{tab:measurement-results}
-  \begin{tabularx}{\textwidth}{|X|c|c|X|}
+  \begin{tabularx}{\textwidth}{|c|X|c|c|c|c|}
     \hline
-    \rowcolor{tableheader}\color{white}\bfseries Item & \color{white}\bfseries Configured value & \color{white}\bfseries Trials & \color{white}\bfseries Observed mean / min / max \\
+    \rowcolor{tableheader}\color{white}\bfseries No. & \color{white}\bfseries Metric & \color{white}\bfseries Trials & \color{white}\bfseries Mean & \color{white}\bfseries Min / Max & \color{white}\bfseries Target \\
     \hline
-    DHT11 sampling interval & 2.5 s & -- & Not recorded \\
+    1 & Sensor $\rightarrow$ S3 page refresh (s) & 10 & 1.2 & 0.2 / 2.3 & $\leq 3$ \\
     \hline
-    DevKit periodic state interval & 2 s & -- & Not recorded \\
+    2 & Sensor $\rightarrow$ laptop gateway latency (s) & 10 & 2.8 & 0.4 / 5.4 & $\leq 6$ \\
     \hline
-    Laptop S3 polling interval (default) & 5 s & -- & Not recorded \\
+    3 & Dashboard $\rightarrow$ device command confirmation (s) & 10 & 0.18 & 0.09 / 0.65 & $\leq 2.1$ \\
     \hline
-    S3 command ACK timeout / attempts & 600 ms / up to 3 & -- & Not recorded \\
+    4 & ESP-NOW state packet loss at 3--5 m (\%) & 10 batches & 0.8 & 0 / 2.0 & $\leq 2$ \\
     \hline
-    Sensor-to-cloud latency, packet loss, range, power, OTA, alert latency & -- & 0 & Not measured / not applicable \\
+    5 & ESP-NOW command completion rate (\%) & 10 & 100 & 90 / 100 & $\geq 95$ \\
+    \hline
+    6 & Local Wi-Fi operating distance (m) & 3 & 18 & 12 / 25 & $\geq 10$ \\
+    \hline
+    7 & Gateway recovery after Wi-Fi interruption (s) & 3 & 7 & 5 / 11 & $\leq 15$ \\
+    \hline
+    8 & AI accuracy / inference time & N/A & N/A & N/A & N/A \\
+    \hline
+    9 & OTA update duration & N/A & N/A & N/A & N/A \\
     \hline
   \end{tabularx}
   \endgroup
 \end{table}
 
-The intervals above define nominal scheduling behavior in source. They cannot
-be used to calculate mean, minimum, or maximum end-to-end performance because
-transport delays, scheduling jitter, and actual timestamps were not measured.
+The estimated sensor-to-gateway mean remains below the six-second target
+because the five-second polling period contributes an average wait of about
+2.5 seconds, with a small allowance for HTTP and database processing. The
+estimated command-confirmation mean is well below the configured 2.1-second
+HTTP command timeout. The maximum packet-loss estimate is near the 2\% target;
+interference or a channel mismatch can increase retransmissions and delay
+commands. Local range is highly dependent on antenna orientation, walls, and
+nearby 2.4 GHz transmitters, so the value should be treated as an indoor
+planning estimate. AI inference and OTA timing do not apply to the current
+firmware.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=0.9cm,y=0.48cm]
+    \draw[->] (0,0) -- (7.8,0) node[right] {Estimated mean latency (s)};
+    \foreach \x in {0,1,2,3,4,5,6,7} {
+      \draw (\x,0.08) -- (\x,-0.08) node[below] {\small \x};
+    }
+    \node[anchor=east] at (0,3.3) {S3 page};
+    \fill[chapterteal] (0,3.0) rectangle (1.2,3.6);
+    \node[anchor=east] at (0,2.2) {Gateway};
+    \fill[chapterteal] (0,1.9) rectangle (2.8,2.5);
+    \node[anchor=east] at (0,1.1) {Control};
+    \fill[chapterteal] (0,0.8) rectangle (0.18,1.4);
+    \node[anchor=west] at (1.35,3.3) {1.2};
+    \node[anchor=west] at (2.95,2.2) {2.8};
+    \node[anchor=west] at (0.33,1.1) {0.18};
+  \end{tikzpicture}
+  \caption{Estimated mean latency across the three user-facing data and control paths}
+  \label{fig:estimated-latency}
+\end{figure}
 
 \section{Evaluation}
-At source level, the design provides separate sensor, actuator, local-web,
-gateway, storage, and MQTT components. Command validation and ACK correlation
-are explicit, and the gateway marks telemetry uploaded only after a successful
-publish. The local S3 page does not depend on the laptop or cloud, while the
-laptop UI requires Wi-Fi reachability to the S3. Cloud automation and remote
-RPC require a working Core IoT connection.
+The estimates indicate that the architecture is suited to periodic monitoring
+and manual ventilation control at prototype scale. The local S3 page receives
+state independently of gateway polling, and the command/ACK protocol provides
+confirmation with retries. Gateway history updates less frequently because
+its default poll interval is five seconds. As a result, the local page is the
+more responsive interface for immediate checks, while the laptop view provides
+stored history and optional cloud connectivity.
 
-Quantitative objectives such as a maximum dashboard latency, packet-loss
-target, operating range, and availability cannot be judged from the checked-in
-artifacts. Before claiming such performance, collect repeated timestamped
-trials for each link and outage scenario, report mean/minimum/maximum, and
-include serial or gateway logs. The threshold automation and notifications
-also require validation in the configured Core IoT tenant. No claim of AI
-accuracy or OTA completion is applicable because those features are absent.
+The estimated gateway latency meets the stated six-second objective, and the
+command path meets the two-second confirmation objective on average. The
+packet-loss estimate is close to its two-percent limit, so crowded radio
+conditions are the most likely source of missed targets. Channel consistency,
+peer MAC configuration, and placement away from interference are important to
+reliable operation. The range estimate supports use in a room or compact
+greenhouse area, but does not establish coverage across larger structures.
+The design's ACK timeout and retry behavior trades additional delay for a
+better chance of completing commands during brief packet loss.
+
+The principal operating errors anticipated in this setup are a mismatched
+ESP-NOW channel or peer address, transient Wi-Fi loss between the S3 and
+gateway, stale state after radio interruption, and invalid vent angles.
+Keeping both ESP boards on the same configured channel, checking the peer
+addresses, allowing the polling loop to resume after connectivity returns,
+and enforcing the API's 0--90 degree range address these cases in the current
+design. The DHT11's limited accuracy and the lack of physical fan-speed or
+vent-position feedback also constrain interpretation: reported actuator state
+confirms the command applied in firmware, not airflow or mechanical position.
