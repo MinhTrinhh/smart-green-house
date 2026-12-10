@@ -3,7 +3,11 @@
 
 \RequirePackage{fontspec}
 \setmainfont{Times New Roman}
-\newfontfamily\codefont{Menlo}
+% Menlo ships only with macOS; fall back to Consolas (Windows), then to
+% DejaVu Sans Mono (Linux/TeX distributions) so the report builds anywhere.
+\IfFontExistsTF{Menlo}{\newfontfamily\codefont{Menlo}}{%
+  \IfFontExistsTF{Consolas}{\newfontfamily\codefont{Consolas}}{%
+    \newfontfamily\codefont{DejaVu Sans Mono}}}
 \RequirePackage{polyglossia}
 \setdefaultlanguage{english}
 

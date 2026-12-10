@@ -53,7 +53,7 @@ constexpr uint8_t VENT_OPEN_ANGLE = 90;
 \section{Device Firmware}
 \subsection{Greenhouse sensing and actuator node (F01, F02; no T-code assigned)}
 The DevKit firmware is built with PlatformIO and the Arduino framework
-(\texttt{esp-devkit/platformio.ini}). The project uses the Adafruit DHT
+(\nolinkurl{esp-devkit/platformio.ini}). The project uses the Adafruit DHT
 sensor library and ESP32Servo. FreeRTOS separates sensor sampling, control
 event processing, fan output, servo output, and radio transmission into
 worker tasks. The DHT11 is sampled every 2.5 seconds. A valid reading updates
